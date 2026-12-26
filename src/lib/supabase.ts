@@ -30,7 +30,11 @@ export async function fetchCloudProgress(userId: string): Promise<Partial<Progre
     .eq('user_id', userId)
     .maybeSingle();
 
-  if (error || !data) return null;
+  if (error) {
+    console.error('[GoSchool Cloud Sync] fetch error:', error.message, error);
+    return null;
+  }
+  if (!data) return null;
   return (data.progress_json as Partial<ProgressState>) ?? null;
 }
 
@@ -44,7 +48,11 @@ export async function pushCloudProgress(userId: string, state: ProgressState): P
     },
     { onConflict: 'user_id' },
   );
-  return !error;
+  if (error) {
+    console.error('[GoSchool Cloud Sync] push error:', error.message, error);
+    return false;
+  }
+  return true;
 }
 
 export async function updateCloudUserMetadata(payload: {

@@ -50,6 +50,7 @@ export function LessonPlayer({
  const [lastResult, setLastResult] = useState(false);
  const [correctCount, setCorrectCount] = useState(0);
  const [finished, setFinished] = useState(false);
+ const [repeatAtFinish, setRepeatAtFinish] = useState(isRepeat);
 
  const isCard = step < lesson.cards.length;
  const card = isCard ? lesson.cards[step] : null;
@@ -84,6 +85,7 @@ export function LessonPlayer({
  const handleNext = () => {
  playTap(soundEnabled);
  if (step + 1 >= totalSteps) {
+ setRepeatAtFinish(isRepeat);
  setFinished(true);
  playComplete(soundEnabled);
  onComplete(correctCount, lesson.questions.length);
@@ -105,6 +107,7 @@ export function LessonPlayer({
  setChecked(false);
  setLastResult(false);
  setCorrectCount(0);
+ setRepeatAtFinish(isRepeat);
  setFinished(false);
  };
 
@@ -154,7 +157,7 @@ export function LessonPlayer({
  ? Math.max(15, correctCount * 9)
  : isBoss
  ? Math.max(80, correctCount * 10)
- : isRepeat
+ : repeatAtFinish
  ? Math.round(lesson.xp * 0.5)
  : lesson.xp;
 
@@ -202,7 +205,7 @@ export function LessonPlayer({
  <div className="mt-1 inline-flex items-center gap-1 text-3xl font-black text-teal-700">
  <Zap className="h-6 w-6 fill-teal-500" /> +{earnedXp}
  </div>
- {isRepeat && !isReview && !isBoss && !isDaily && (
+ {repeatAtFinish && !isReview && !isBoss && !isDaily && (
  <div className="mt-1 text-[11px] font-bold text-teal-700/80">
  Ulang kuis (50% XP)
  </div>
