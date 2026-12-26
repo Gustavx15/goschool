@@ -1,0 +1,17 @@
+{
+  "name": "GoSchool — Belajar Coding Lengkap",
+  "short_name": "GoSchool",
+  "description": "Platform belajar bahasa pemrograman interaktif offline ala W3Schools × Duolingo dengan 28 jalur lengkap.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#14B8A6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
