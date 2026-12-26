@@ -1,6 +1,7 @@
-﻿import { useEffect } from 'react';
-import { Award, Download, Printer, X } from 'lucide-react';
+﻿import { useEffect, useState } from 'react';
+import { Award, CheckCircle2, Download, Printer, X } from 'lucide-react';
 import type { Track } from '../data/types';
+import { registerCertificateInCloud } from '../lib/supabase';
 import { GoSchoolLogo } from './GoSchoolLogo';
 
 interface CertificateModalProps {
@@ -379,6 +380,8 @@ export function CertificateModal({
   onGoToProfile,
   onClose,
 }: CertificateModalProps) {
+  const [cloudSaved, setCloudSaved] = useState(false);
+
   useEffect(() => {
     if (!track) return;
     const onKey = (e: KeyboardEvent) => {
@@ -387,6 +390,28 @@ export function CertificateModal({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [track, onClose]);
+
+  useEffect(() => {
+    if (!track || !userId) {
+      setCloudSaved(false);
+      return;
+    }
+    const holderName = displayName.trim() || 'Pelajar GoSchool';
+    const certCode = getCertCode(track.id, holderName, userId);
+    let active = true;
+    registerCertificateInCloud({
+      certCode,
+      userId,
+      trackId: track.id,
+      trackName: track.name,
+      holderName,
+    }).then((ok) => {
+      if (active) setCloudSaved(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, [track, displayName, userId]);
 
   if (!track) return null;
 
@@ -587,10 +612,17 @@ export function CertificateModal({
         className="animate-pop max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#E2E8F0] bg-white p-4 shadow-2xl sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="no-print mb-3 flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 text-sm font-black text-[#1E293B]">
-            <Award className="h-5 w-5 text-[#FFC800]" /> Sertifikat Kelulusan • {track.name}
-          </span>
+        <div className="no-print mb-3 flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 text-sm font-black text-[#1E293B]">
+              <Award className="h-5 w-5 text-[#FFC800]" /> Sertifikat Kelulusan • {track.name}
+            </span>
+            {cloudSaved && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                <CheckCircle2 className="h-3 w-3" /> Terdaftar di Cloud
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}

@@ -127,7 +127,62 @@ export async function uploadAvatarToStorage(
     contentType: 'image/jpeg',
     upsert: true,
   });
-  if (error) return null;
+  if (error) {
+    console.error('[GoSchool Storage] avatar upload error:', error.message, error);
+    return null;
+  }
   const { data } = supabase.storage.from('avatars').getPublicUrl(path);
   return data.publicUrl ? `${data.publicUrl}?t=${Date.now()}` : null;
+}
+
+export interface CertificateRecord {
+  cert_code: string;
+  track_id: string;
+  track_name: string;
+  holder_name: string;
+  issued_at: string;
+}
+
+export async function registerCertificateInCloud(payload: {
+  certCode: string;
+  userId: string;
+  trackId: string;
+  trackName: string;
+  holderName: string;
+}): Promise<boolean> {
+  if (!supabase || !payload.userId) return false;
+  const { error } = await supabase.from('certificates').upsert(
+    {
+      cert_code: payload.certCode,
+      user_id: payload.userId,
+      track_id: payload.trackId,
+      track_name: payload.trackName,
+      holder_name: payload.holderName,
+      issued_at: new Date().toISOString(),
+    },
+    { onConflict: 'cert_code' },
+  );
+  if (error) {
+    console.error('[GoSchool Certificates] register error:', error.message, error);
+    return false;
+  }
+  return true;
+}
+
+export async function verifyCertificateInCloud(
+  certCode: string,
+): Promise<{ status: 'found' | 'not_found' | 'unavailable'; record?: CertificateRecord }> {
+  if (!supabase) return { status: 'unavailable' };
+  const clean = certCode.trim().toUpperCase();
+  const { data, error } = await supabase
+    .from('certificates')
+    .select('cert_code, track_id, track_name, holder_name, issued_at')
+    .eq('cert_code', clean)
+    .maybeSingle();
+  if (error) {
+    console.error('[GoSchool Certificates] verify error:', error.message, error);
+    return { status: 'unavailable' };
+  }
+  if (!data) return { status: 'not_found' };
+  return { status: 'found', record: data as CertificateRecord };
 }

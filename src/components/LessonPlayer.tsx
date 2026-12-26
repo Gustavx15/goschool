@@ -51,6 +51,9 @@ export function LessonPlayer({
  const [correctCount, setCorrectCount] = useState(0);
  const [finished, setFinished] = useState(false);
  const [repeatAtFinish, setRepeatAtFinish] = useState(isRepeat);
+ const [wrongAnswers, setWrongAnswers] = useState<
+ { prompt: string; chosen: string; correct: string; explanation: string }[]
+ >([]);
 
  const isCard = step < lesson.cards.length;
  const card = isCard ? lesson.cards[step] : null;
@@ -67,6 +70,12 @@ export function LessonPlayer({
 
  const handleCheck = () => {
  if (!question || !isReady || checked) return;
+ const chosenText =
+ canType && typingMode
+ ? typedAnswer.trim()
+ : selected !== null
+ ? question.options[selected]
+ : '';
  const ok =
  canType && typingMode
  ? typedAnswer.trim().toLowerCase() === expectedText.trim().toLowerCase()
@@ -77,6 +86,15 @@ export function LessonPlayer({
  setCorrectCount((c) => c + 1);
  playCorrect(soundEnabled);
  } else {
+ setWrongAnswers((prev) => [
+ ...prev,
+ {
+ prompt: question.prompt,
+ chosen: chosenText || '(kosong)',
+ correct: expectedText,
+ explanation: question.explanation,
+ },
+ ]);
  playWrong(soundEnabled);
  }
  onAnswer(ok, question.id);
@@ -107,6 +125,7 @@ export function LessonPlayer({
  setChecked(false);
  setLastResult(false);
  setCorrectCount(0);
+ setWrongAnswers([]);
  setRepeatAtFinish(isRepeat);
  setFinished(false);
  };
@@ -239,6 +258,42 @@ export function LessonPlayer({
  </div>
  </div>
  </div>
+
+ {wrongAnswers.length > 0 && (
+ <div className="mt-6 w-full rounded-3xl border border-amber-200 bg-white p-5 text-left shadow-sm">
+ <div className="mb-3 flex items-center justify-between gap-2">
+ <h2 className="text-sm font-black text-amber-900">
+ Pembahasan Soal yang Salah ({wrongAnswers.length})
+ </h2>
+ <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+ Pelajari sebelum ulang
+ </span>
+ </div>
+ <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+ {wrongAnswers.map((item, idx) => (
+ <div
+ key={`${idx}-${item.prompt.slice(0, 16)}`}
+ className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs"
+ >
+ <div className="font-extrabold text-slate-900">
+ {idx + 1}. {item.prompt}
+ </div>
+ <div className="mt-1.5 text-rose-700">
+ <span className="font-bold">Jawabanmu:</span> {item.chosen}
+ </div>
+ <div className="mt-0.5 text-emerald-700">
+ <span className="font-bold">Jawaban benar:</span> {item.correct}
+ </div>
+ {item.explanation && (
+ <p className="mt-1 text-[11px] font-medium leading-relaxed text-slate-600">
+ {item.explanation}
+ </p>
+ )}
+ </div>
+ ))}
+ </div>
+ </div>
+ )}
 
  <div className="mt-8 flex w-full flex-col gap-3">
  {needsRetry && (

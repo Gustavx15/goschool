@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F766E" />
+      <stop offset="55%" stop-color="#0D9488" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.16)" />
+      <stop offset="100%" stop-color="rgba(255,255,255,0.05)" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <circle cx="1060" cy="120" r="220" fill="#14B8A6" opacity="0.18" />
+  <circle cx="140" cy="560" r="240" fill="#38BDF8" opacity="0.14" />
+  <rect x="76" y="76" width="1048" height="478" rx="36" fill="url(#card)" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+  <rect x="132" y="136" width="84" height="84" rx="24" fill="#FFFFFF" />
+  <text x="174" y="191" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="38" font-weight="900" text-anchor="middle" fill="#0F766E">&lt;/&gt;</text>
+  <text x="240" y="176" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="40" font-weight="900" fill="#FFFFFF">GoSchool</text>
+  <text x="240" y="208" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#CCFBF1">Platform Belajar Coding Interaktif</text>
+  <text x="132" y="316" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="56" font-weight="900" fill="#FFFFFF">28 Bahasa • 208 Modul</text>
+  <text x="132" y="378" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="30" font-weight="700" fill="#E2E8F0">6.240+ soal interaktif, Ujian Akhir 50/50, dan sertifikat terverifikasi.</text>
+  <rect x="132" y="426" width="198" height="52" rx="26" fill="#14B8A6" />
+  <text x="231" y="459" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="800" text-anchor="middle" fill="#FFFFFF">HTML • CSS • JS</text>
+  <rect x="348" y="426" width="214" height="52" rx="26" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.28)" />
+  <text x="455" y="459" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="800" text-anchor="middle" fill="#FFFFFF">Python • PHP • Go</text>
+  <rect x="580" y="426" width="236" height="52" rx="26" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.28)" />
+  <text x="698" y="459" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="800" text-anchor="middle" fill="#FFFFFF">Auto-Sync Cloud</text>
+</svg>

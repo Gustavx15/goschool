@@ -27,6 +27,7 @@ import { copyTextSafely } from '../utils/clipboard';
 import { playCorrect, playTap, playWrong } from '../utils/sound';
 import { CodeBlock } from './CodeBlock';
 import { SqlPlayground } from './SqlPlayground';
+import { WebPlayground } from './WebPlayground';
 
 interface LastVisitedInfo {
  trackId: string;
@@ -718,6 +719,9 @@ export function DocsReader({
  )}
 
  {track.id === 'sql' && <SqlPlayground soundEnabled={soundEnabled} />}
+ {(track.id === 'html' || track.id === 'css' || track.id === 'javascript') && (
+ <WebPlayground trackId={track.id} />
+ )}
 
  {/* Personal Notes per lesson */}
  <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
