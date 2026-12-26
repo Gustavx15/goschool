@@ -4,13 +4,18 @@ import {
  Award,
  BookMarked,
  BookOpen,
+ Compass,
+ Database,
  Flame,
+ Globe,
  Layers,
  LogIn,
  NotebookPen,
  Play,
  RotateCcw,
+ Server,
  ShieldCheck,
+ Smartphone,
  Timer,
  Trophy,
 } from 'lucide-react';
@@ -37,6 +42,41 @@ interface DashboardHomeProps {
 
 const FEATURED_IDS = ['python', 'javascript', 'typescript', 'go', 'sql', 'html', 'css', 'rust'];
 const DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+const ROADMAPS = [
+ {
+  id: 'frontend',
+  title: 'Web Frontend',
+  desc: 'Bangun tampilan web interaktif dari nol.',
+  trackIds: ['html', 'css', 'javascript', 'react'],
+  icon: Globe,
+  accentClass: 'bg-teal-50 text-teal-600',
+ },
+ {
+  id: 'backend',
+  title: 'Backend',
+  desc: 'Kelola server, API, dan logika aplikasi.',
+  trackIds: ['nodejs', 'php', 'python', 'go'],
+  icon: Server,
+  accentClass: 'bg-sky-50 text-sky-600',
+ },
+ {
+  id: 'mobile',
+  title: 'Mobile',
+  desc: 'Buat aplikasi Android dan iOS modern.',
+  trackIds: ['dart', 'flutter', 'kotlin', 'swift'],
+  icon: Smartphone,
+  accentClass: 'bg-violet-50 text-violet-600',
+ },
+ {
+  id: 'data-infra',
+  title: 'Database & DevOps',
+  desc: 'Atur basis data, Git, dan deployment.',
+  trackIds: ['sql', 'mongodb', 'git', 'docker'],
+  icon: Database,
+  accentClass: 'bg-amber-50 text-amber-600',
+ },
+] as const;
 
 function toDateKey(d: Date): string {
  const y = d.getFullYear();
@@ -529,6 +569,105 @@ export function DashboardHome({
  {stats.completedTracks} sertifikat
  </span>
  </button>
+ </div>
+ </section>
+
+ {/* 8. Roadmap Singkat Pemula */}
+ <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-6 md:col-span-12">
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <div>
+ <div className="flex items-center gap-2">
+ <Compass className="h-4 w-4 text-teal-600" />
+ <h2 className="text-sm font-black text-slate-900">Roadmap Singkat untuk Pemula</h2>
+ </div>
+ <p className="mt-0.5 text-xs font-medium text-slate-500">
+ Bingung mulai dari mana? Pilih satu jalur terarah di bawah ini.
+ </p>
+ </div>
+ <button
+ type="button"
+ onClick={onOpenCatalog}
+ className="inline-flex items-center gap-1 text-xs font-extrabold text-teal-700 transition hover:text-teal-800 hover:underline"
+ >
+ Lihat 28 jalur
+ <ArrowRight className="h-3.5 w-3.5" />
+ </button>
+ </div>
+
+ <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+ {ROADMAPS.map((rm) => {
+ const Icon = rm.icon;
+ const rmTracks = rm.trackIds
+ .map((id) => tracks.find((t) => t.id === id))
+ .filter((t): t is Track => Boolean(t));
+ const totalLessons = rmTracks.reduce((sum, t) => sum + t.lessons.length, 0);
+ const doneLessons = rmTracks.reduce(
+ (sum, t) =>
+ sum + t.lessons.filter((l) => progress.completedLessons.includes(l.id)).length,
+ 0,
+ );
+ const rmPct = totalLessons > 0 ? Math.round((doneLessons / totalLessons) * 100) : 0;
+ const nextTrack =
+ rmTracks.find((t) => t.lessons.some((l) => !progress.completedLessons.includes(l.id))) ??
+ rmTracks[0];
+ return (
+ <div
+ key={rm.id}
+ className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition hover:border-teal-300"
+ >
+ <div>
+ <div className="flex items-center justify-between gap-2">
+ <span className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${rm.accentClass}`}>
+ <Icon className="h-4 w-4" />
+ </span>
+ <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">
+ {doneLessons}/{totalLessons} modul
+ </span>
+ </div>
+ <h3 className="mt-3 text-sm font-black text-slate-900">{rm.title}</h3>
+ <p className="mt-0.5 text-xs font-medium text-slate-500">{rm.desc}</p>
+
+ <div className="mt-3 flex flex-wrap gap-1.5">
+ {rmTracks.map((t) => (
+ <button
+ key={t.id}
+ type="button"
+ onClick={() => onSelectTrack(t.id)}
+ title={`Buka ${t.name}`}
+ className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 transition hover:border-teal-400"
+ >
+ <img
+ src={`/track-icons/${t.id}.svg`}
+ alt={t.name}
+ className="h-3.5 w-3.5 object-contain"
+ />
+ {t.name}
+ </button>
+ ))}
+ </div>
+ </div>
+
+ <div className="mt-4">
+ <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+ <div
+ className="h-full rounded-full bg-teal-600 transition-all duration-300"
+ style={{ width: `${rmPct}%` }}
+ />
+ </div>
+ {nextTrack && (
+ <button
+ type="button"
+ onClick={() => onSelectTrack(nextTrack.id)}
+ className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200 transition hover:bg-teal-600 hover:text-white hover:ring-teal-600"
+ >
+ {doneLessons > 0 ? `Lanjut ${nextTrack.name}` : `Mulai ${nextTrack.name}`}
+ <ArrowRight className="h-3.5 w-3.5" />
+ </button>
+ )}
+ </div>
+ </div>
+ );
+ })}
  </div>
  </section>
  </div>

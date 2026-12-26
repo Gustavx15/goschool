@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'goschool-v14';
+﻿const CACHE_NAME = 'goschool-v15';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
