@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import {
  Bookmark,
  BookOpen,
@@ -15,10 +15,8 @@ import {
  LogIn,
  NotebookPen,
  Play,
- RotateCcw,
  Search,
  Sparkles,
- Terminal,
  X,
  Zap,
 } from 'lucide-react';
@@ -65,33 +63,6 @@ interface DocsReaderProps {
  onOpenFlashcards: () => void;
 }
 
-const DEFAULT_PLAYGROUND: Record<string, string> = {
- html: `<div style="font-family: sans-serif; padding: 16px; border-radius: 12px; background: #EFF8FF; border: 2px solid #84D8FF;">
- <h2 style="margin: 0 0 8px; color: #0d9488;">Halo dari GoSchool!</h2>
- <p style="margin: 0; color: #334155;">Ubah teks atau tag HTML ini lalu lihat hasilnya langsung.</p>
-</div>`,
- css: `<style>
- .kartu {
- font-family: sans-serif;
- padding: 20px;
- border-radius: 16px;
- background: #0d9488;
- color: white;
- font-weight: 800;
- border-bottom: 5px solid #0f766e;
- text-align: center;
- }
-</style>
-<div class="kartu">Coba ubah warna & border-radius CSS di atas!</div>`,
- javascript: `const bahasa = ["Python", "JavaScript", "SQL", "Rust", "Go"];
-const hasil = bahasa
- .filter((b) => b.length >= 4)
- .map((b) => b.toUpperCase());
-
-console.log("Jumlah bahasa:", hasil.length);
-console.log("Daftar:", hasil.join(" • "));`,
-};
-
 const LEVELS: DifficultyLevel[] = ['Pemula', 'Menengah', 'Mahir'];
 
 const FONT_SIZE_OPTIONS: { value: ReadingFontSize; label: string; title: string }[] = [
@@ -129,13 +100,8 @@ export function DocsReader({
  const [sidebarOpen, setSidebarOpen] = useState(false);
  const [sidebarQuery, setSidebarQuery] = useState('');
  const [quickAnswers, setQuickAnswers] = useState<Record<string, number>>({});
- const [playgroundCode, setPlaygroundCode] = useState('');
- const [jsOutput, setJsOutput] = useState<string[]>([]);
- const [jsSrcDoc, setJsSrcDoc] = useState('');
  const [copiedStarter, setCopiedStarter] = useState(false);
  const [showWelcome, setShowWelcome] = useState(true);
- const jsIframeRef = useRef<HTMLIFrameElement>(null);
- const jsRunNonceRef = useRef('');
 
  const currentIndex = useMemo(() => {
  const idx = track.lessons.findIndex((l) => l.id === lessonId);
@@ -152,75 +118,14 @@ export function DocsReader({
  const projectDone = project ? completedProjects.includes(project.id) : false;
  const checkedSteps = project ? (projectSteps[project.id] ?? []) : [];
 
- const supportsWebPlayground =
- track.id === 'html' || track.id === 'css' || track.id === 'javascript';
-
- const getStarterPlayground = (trackId: string, lessonTitle: string): string => {
- const base = DEFAULT_PLAYGROUND[trackId] ?? '';
- if (!base) return '';
- return trackId === 'javascript'
- ? `// Bab: ${lessonTitle}\n${base}`
- : `<!-- Bab: ${lessonTitle} -->\n${base}`;
- };
-
  useEffect(() => {
  setQuickAnswers({});
- setJsOutput([]);
- setJsSrcDoc('');
  setCopiedStarter(false);
- if (supportsWebPlayground) {
- setPlaygroundCode(getStarterPlayground(track.id, lesson.title));
- }
- }, [track.id, lesson.id, lesson.title, supportsWebPlayground]);
+ }, [track.id, lesson.id]);
 
  useEffect(() => {
  setSidebarQuery('');
  }, [track.id]);
-
- useEffect(() => {
- const onMessage = (e: MessageEvent) => {
- if (e.source !== jsIframeRef.current?.contentWindow) return;
- const data = e.data as { type?: string; nonce?: string; logs?: string[] } | null;
- if (!data || data.type !== 'goschool-js-output' || data.nonce !== jsRunNonceRef.current) {
- return;
- }
- const logs = Array.isArray(data.logs) ? data.logs : [];
- setJsOutput(logs.length > 0 ? logs : ['(Kode berjalan tanpa output console.log)']);
- };
- window.addEventListener('message', onMessage);
- return () => window.removeEventListener('message', onMessage);
- }, []);
-
- const handleRunJs = () => {
- playTap(soundEnabled);
- const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
- jsRunNonceRef.current = nonce;
- setJsOutput(['Menjalankan kode di sandbox aman...']);
- const safeUserCode = playgroundCode.replace(/<\/script/gi, '<\\/script');
- const runnerDoc = `<!doctype html><html><body><script>
- (function () {
- var logs = [];
- var format = function (a) {
- if (typeof a === 'object' && a !== null) {
- try { return JSON.stringify(a); } catch (_) { return String(a); }
- }
- return String(a);
- };
- var console = {
- log: function () { logs.push(Array.prototype.map.call(arguments, format).join(' ')); },
- error: function () { logs.push('Error: ' + Array.prototype.map.call(arguments, format).join(' ')); },
- warn: function () { logs.push('Warn: ' + Array.prototype.map.call(arguments, format).join(' ')); }
- };
- try {
- ${safeUserCode}
- } catch (err) {
- logs.push('Error: ' + (err && err.message ? err.message : String(err)));
- }
- window.parent.postMessage({ type: 'goschool-js-output', nonce: ${JSON.stringify(nonce)}, logs: logs }, '*');
- })();
- <\/script></body></html>`;
- setJsSrcDoc(runnerDoc);
- };
 
  const handleSelectQuickAnswer = (qId: string, idx: number, correctIdx: number) => {
  if (quickAnswers[qId] !== undefined) return;
@@ -631,96 +536,9 @@ export function DocsReader({
  ))}
  </div>
 
- {supportsWebPlayground && (
- <section className="rounded-3xl border border-[#84D8FF] bg-white p-6 sm:p-8">
- <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
- <div className="flex items-center gap-2.5">
- <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white">
- <Terminal className="h-5 w-5" />
- </span>
- <div>
- <h2 className="text-lg font-black text-[#1E293B]">
- Coba Sendiri ({track.name})
- </h2>
- <p className="text-xs font-semibold text-[#64748B]">
- Edit kode langsung di bawah dan lihat hasilnya secara instan ala W3Schools.
- </p>
- </div>
- </div>
- <div className="flex items-center gap-2">
- <button
- type="button"
- onClick={() => {
- setPlaygroundCode(getStarterPlayground(track.id, lesson.title));
- setJsOutput([]);
- setJsSrcDoc('');
- }}
- className="inline-flex items-center gap-1 rounded-xl border-2 border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-extrabold text-[#475569] hover:bg-[#F1F5F9]"
- >
- <RotateCcw className="h-3.5 w-3.5" /> Reset
- </button>
- {track.id === 'javascript' && (
- <button
- type="button"
- onClick={handleRunJs}
- className="inline-flex items-center gap-1 rounded-xl bg-teal-600 px-4 py-1.5 text-xs font-black text-white hover:bg-teal-700"
- >
- <Play className="h-3.5 w-3.5 fill-white" /> Jalankan
- </button>
- )}
- </div>
- </div>
-
- <div className="grid gap-4 md:grid-cols-2">
- <textarea
- value={playgroundCode}
- onChange={(e) => setPlaygroundCode(e.target.value)}
- spellCheck={false}
- rows={8}
- className="w-full rounded-2xl border-2 border-[#1E293B] bg-[#0F172A] p-4 font-mono text-xs leading-relaxed text-slate-100 outline-none focus:border-teal-500"
- />
- {track.id === 'javascript' ? (
- <div className="flex min-h-[190px] flex-col rounded-2xl border-2 border-[#E2E8F0] bg-[#F8FAFC] p-4">
- <div className="mb-2 text-[11px] font-black uppercase tracking-wider text-[#94A3B8]">
- Output Console (Sandbox Aman)
- </div>
- {jsOutput.length === 0 ? (
- <p className="text-xs font-semibold text-[#94A3B8]">
- Klik tombol <strong>Jalankan</strong> untuk melihat hasil console.log().
- </p>
- ) : (
- <pre className="whitespace-pre-wrap font-mono text-xs font-semibold text-[#1E293B]">
- {jsOutput.join('\n')}
- </pre>
- )}
- <p className="mt-auto pt-3 text-[10px] font-bold text-[#94A3B8]">
- Catatan: hindari perulangan tanpa henti (mis. <code>while (true)</code>) agar tab browser tetap lancar.
- </p>
- {jsSrcDoc && (
- <iframe
- ref={jsIframeRef}
- title="Sandbox JavaScript GoSchool"
- sandbox="allow-scripts"
- srcDoc={jsSrcDoc}
- className="hidden"
- />
- )}
- </div>
- ) : (
- <iframe
- title="Pratinjau Live GoSchool"
- sandbox=""
- srcDoc={playgroundCode}
- className="h-full min-h-[190px] w-full rounded-2xl border-2 border-[#E2E8F0] bg-white"
- />
- )}
- </div>
- </section>
- )}
-
  {track.id === 'sql' && <SqlPlayground soundEnabled={soundEnabled} />}
  {(track.id === 'html' || track.id === 'css' || track.id === 'javascript') && (
- <WebPlayground trackId={track.id} />
+ <WebPlayground key={track.id} trackId={track.id} />
  )}
 
  {/* Personal Notes per lesson */}
