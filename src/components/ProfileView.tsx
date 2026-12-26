@@ -23,6 +23,7 @@ import {
  uploadAvatarToStorage,
 } from '../lib/supabase';
 import { validateEmailAddress } from '../utils/email';
+import { ActivityHeatmap } from './ActivityHeatmap';
 
 interface ProfileViewProps {
  stats: ProgressStats;
@@ -361,6 +362,8 @@ export function ProfileView({
  </div>
  </div>
  </div>
+
+ <ActivityHeatmap dailyHistory={stats.dailyHistory} currentStreak={stats.streak} />
 
  <div className="grid gap-6 lg:grid-cols-2">
  <form

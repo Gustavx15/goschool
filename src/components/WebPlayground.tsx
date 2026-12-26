@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Code2, Copy, Moon, Play, RotateCcw, Sun, Terminal, Trash2 } from 'lucide-react';
+import { copyTextSafely } from '../utils/clipboard';
 
 interface WebPlaygroundProps {
   trackId: string;
@@ -102,13 +103,9 @@ export function WebPlayground({ trackId }: WebPlaygroundProps) {
   };
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(activeValue);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
+    const ok = await copyTextSafely(activeValue);
+    setCopied(ok);
+    if (ok) window.setTimeout(() => setCopied(false), 1800);
   };
 
   const errorCount = logs.filter((l) => l.level === 'error').length;

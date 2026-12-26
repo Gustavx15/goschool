@@ -42,8 +42,20 @@ import { CertificateModal } from './components/CertificateModal';
 import { VerifyCertModal } from './components/VerifyCertModal';
 import { AboutPrivacyModal } from './components/AboutPrivacyModal';
 import { AuthModal, type AuthModalMode, type AuthUserMeta } from './components/AuthModal';
+import { CodeTypingDrill } from './components/CodeTypingDrill';
+import { TimeAttackModal } from './components/TimeAttackModal';
+import { FocusTimerWidget } from './components/FocusTimerWidget';
 import { ToastContainer } from './components/ToastContainer';
 import { fetchCloudProgress, pushCloudProgress, supabase } from './lib/supabase';
+
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 function parseHashRoute(): {
   tab?: NavTab;
@@ -93,6 +105,8 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cheatsheetTrackId, setCheatsheetTrackId] = useState<string | null>(null);
   const [flashcardOpen, setFlashcardOpen] = useState(false);
+  const [typingOpen, setTypingOpen] = useState(false);
+  const [timeAttackOpen, setTimeAttackOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(() => initialHash.verifyCode !== undefined);
   const [verifyInitialCode, setVerifyInitialCode] = useState(initialHash.verifyCode ?? '');
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -465,6 +479,31 @@ export function App() {
     });
   };
 
+  const awardBonusXp = useCallback(
+    (earnedXp: number, reason: string) => {
+      if (earnedXp <= 0) return;
+      const today = todayKey();
+      setProgress((p) => {
+        const streakRes = computeStreakUpdate(p.streak, p.lastActiveDate, p.streakFreezes);
+        return {
+          ...p,
+          xp: p.xp + earnedXp,
+          dailyXp: (p.dailyDate === today ? p.dailyXp : 0) + earnedXp,
+          dailyDate: today,
+          dailyHistory: {
+            ...p.dailyHistory,
+            [today]: (p.dailyHistory[today] ?? 0) + earnedXp,
+          },
+          streak: streakRes.streak,
+          streakFreezes: streakRes.streakFreezes,
+          lastActiveDate: today,
+        };
+      });
+      pushToast({ title: `+${earnedXp} XP didapat!`, message: reason, tone: 'xp' });
+    },
+    [pushToast],
+  );
+
   const markLessonCompleted = (lesson: Lesson, earnedXp: number) => {
     const today = todayKey();
     const prevLevel = getLevel(progress.xp);
@@ -615,7 +654,7 @@ export function App() {
       trackPool.length >= 5
         ? trackPool
         : TRACKS.flatMap((t) => t.lessons.flatMap((l) => l.questions));
-    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 5);
+    const shuffled = shuffleArray(pool).slice(0, 5);
     if (shuffled.length === 0) return;
 
     const dailyLesson: Lesson = {
@@ -667,7 +706,7 @@ export function App() {
     }
 
     const pool = activeTrack.lessons.flatMap((l) => l.questions);
-    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, BOSS_QUIZ_COUNT);
+    const shuffled = shuffleArray(pool).slice(0, BOSS_QUIZ_COUNT);
     if (shuffled.length === 0) return;
     const bossLesson: Lesson = {
       id: `boss-${activeTrack.id}`,
@@ -798,6 +837,8 @@ export function App() {
           }}
           onOpenAchievements={() => setTab('achievements')}
           onOpenFlashcards={() => setFlashcardOpen(true)}
+          onOpenTypingDrill={() => setTypingOpen(true)}
+          onOpenTimeAttack={() => setTimeAttackOpen(true)}
           onOpenVerifyCert={() => {
             setVerifyInitialCode('');
             setVerifyOpen(true);
@@ -1004,6 +1045,27 @@ export function App() {
             tone: 'xp',
           });
         }}
+      />
+
+      <CodeTypingDrill
+        open={typingOpen}
+        track={activeTrack}
+        tracks={TRACKS}
+        onClose={() => setTypingOpen(false)}
+        onAwardXp={awardBonusXp}
+      />
+
+      <TimeAttackModal
+        open={timeAttackOpen}
+        track={activeTrack}
+        tracks={TRACKS}
+        onClose={() => setTimeAttackOpen(false)}
+        onAwardXp={awardBonusXp}
+      />
+
+      <FocusTimerWidget
+        soundEnabled={progress.soundEnabled}
+        onCompleteFocus={() => awardBonusXp(10, '1 sesi Fokus Pomodoro selesai!')}
       />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

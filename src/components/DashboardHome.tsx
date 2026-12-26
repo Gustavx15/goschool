@@ -8,6 +8,7 @@ import {
  Database,
  Flame,
  Globe,
+ Keyboard,
  Layers,
  LogIn,
  NotebookPen,
@@ -34,6 +35,8 @@ interface DashboardHomeProps {
  onOpenCheatsheet: () => void;
  onOpenAchievements: () => void;
  onOpenFlashcards: () => void;
+ onOpenTypingDrill: () => void;
+ onOpenTimeAttack: () => void;
  onOpenVerifyCert: () => void;
  onOpenAuth: (mode?: 'login' | 'register') => void;
  onStartDailyChallenge: () => void;
@@ -98,6 +101,8 @@ export function DashboardHome({
  onOpenCheatsheet,
  onOpenAchievements,
  onOpenFlashcards,
+ onOpenTypingDrill,
+ onOpenTimeAttack,
  onOpenVerifyCert,
  onOpenAuth,
  onStartDailyChallenge,
@@ -527,7 +532,27 @@ export function DashboardHome({
  {/* 7. Pintasan Alat Belajar */}
  <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-6 md:col-span-5">
  <h2 className="text-sm font-black text-slate-900">Alat Belajar</h2>
- <div className="mt-4 grid grid-cols-2 gap-2.5">
+ <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+ <button
+ type="button"
+ onClick={onOpenTypingDrill}
+ className="flex flex-col items-start gap-1.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 text-left transition hover:border-teal-300 hover:bg-teal-50/40"
+ >
+ <Keyboard className="h-4 w-4 text-teal-600" />
+ <span className="text-xs font-black text-slate-800">Ketik Kode</span>
+ <span className="text-[11px] font-medium text-slate-500">Latih WPM sintaks</span>
+ </button>
+
+ <button
+ type="button"
+ onClick={onOpenTimeAttack}
+ className="flex flex-col items-start gap-1.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 text-left transition hover:border-amber-300 hover:bg-amber-50/40"
+ >
+ <Timer className="h-4 w-4 text-amber-600" />
+ <span className="text-xs font-black text-slate-800">Time Attack</span>
+ <span className="text-[11px] font-medium text-slate-500">Kuis cepat 60 detik</span>
+ </button>
+
  <button
  type="button"
  onClick={onOpenFlashcards}
