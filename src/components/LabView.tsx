@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowLeftRight,
+  BookOpen,
   CalendarCheck,
   Compass,
   Database,
@@ -8,10 +9,12 @@ import {
   Keyboard,
   Puzzle,
   Sparkles,
+  Terminal,
   Timer,
   Wrench,
 } from 'lucide-react';
 import type { Track } from '../data/types';
+import type { RefLang } from '../data/referenceData';
 import { CodeScrambleTool } from './CodeScrambleTool';
 import { DailyPromptTool } from './DailyPromptTool';
 import { AlgoVisualizerTool } from './AlgoVisualizerTool';
@@ -19,6 +22,8 @@ import { SqlPlaygroundTool } from './SqlPlaygroundTool';
 import { DevToolsPanel } from './DevToolsPanel';
 import { SyntaxCompareTool } from './SyntaxCompareTool';
 import { BigOReferenceTool } from './BigOReferenceTool';
+import { ReferenceView } from './ReferenceView';
+import { LiveRunnerTool, type RunnerLang } from './LiveRunnerTool';
 
 interface LabViewProps {
   tracks: Track[];
@@ -29,9 +34,16 @@ interface LabViewProps {
   onOpenPlacementTest: () => void;
 }
 
-type MainTab = 'latihan' | 'devtools' | 'konsep';
+type MainTab = 'latihan' | 'runner' | 'referensi' | 'devtools' | 'konsep';
 type LatihanTool = 'scramble' | 'daily' | 'algo' | 'sql';
 type KonsepTool = 'compare' | 'bigo';
+
+const REF_TO_RUNNER_LANG: Record<Exclude<RefLang, 'sql'>, RunnerLang> = {
+  html: 'html',
+  css: 'css',
+  js: 'javascript',
+  python: 'python',
+};
 
 export function LabView({
   tracks,
@@ -44,6 +56,25 @@ export function LabView({
   const [mainTab, setMainTab] = useState<MainTab>('latihan');
   const [latihanTool, setLatihanTool] = useState<LatihanTool>('scramble');
   const [konsepTool, setKonsepTool] = useState<KonsepTool>('compare');
+  const [runnerSeed, setRunnerSeed] = useState<{
+    lang: RunnerLang;
+    code: string;
+    nonce: number;
+  } | null>(null);
+
+  const handleTryInRunner = (lang: RefLang, code: string) => {
+    if (lang === 'sql') {
+      setMainTab('latihan');
+      setLatihanTool('sql');
+      return;
+    }
+    setRunnerSeed({
+      lang: REF_TO_RUNNER_LANG[lang],
+      code,
+      nonce: Date.now(),
+    });
+    setMainTab('runner');
+  };
 
   return (
     <section className="mx-auto max-w-[1360px] px-4 py-7 sm:px-6">
@@ -58,7 +89,7 @@ export function LabView({
             </h1>
           </div>
           <p className="mt-1 text-sm font-semibold text-[#64748B]">
-            Ruang praktik interaktif, utilitas developer, dan perbandingan konsep lintas bahasa.
+            Ruang praktik interaktif, Live Runner multi-bahasa, Ensiklopedia Reference, dan utilitas developer.
           </p>
         </div>
 
@@ -66,6 +97,8 @@ export function LabView({
           {(
             [
               { id: 'latihan', label: 'Latihan', icon: Puzzle },
+              { id: 'runner', label: 'Live Runner', icon: Terminal },
+              { id: 'referensi', label: 'Ensiklopedia', icon: BookOpen },
               { id: 'devtools', label: 'Dev Tools', icon: Wrench },
               { id: 'konsep', label: 'Konsep', icon: ArrowLeftRight },
             ] as { id: MainTab; label: string; icon: typeof Puzzle }[]
@@ -176,6 +209,22 @@ export function LabView({
             {latihanTool === 'algo' && <AlgoVisualizerTool />}
             {latihanTool === 'sql' && <SqlPlaygroundTool />}
           </div>
+        </div>
+      )}
+
+      {mainTab === 'runner' && (
+        <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
+          <LiveRunnerTool
+            initialLang={runnerSeed?.lang}
+            initialCode={runnerSeed?.code}
+            initialNonce={runnerSeed?.nonce}
+          />
+        </div>
+      )}
+
+      {mainTab === 'referensi' && (
+        <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
+          <ReferenceView onTryInRunner={handleTryInRunner} />
         </div>
       )}
 
