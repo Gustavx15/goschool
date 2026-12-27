@@ -1,0 +1,221 @@
+import { useState } from 'react';
+import {
+  ArrowLeftRight,
+  CalendarCheck,
+  Compass,
+  Database,
+  FlaskConical,
+  Keyboard,
+  Puzzle,
+  Sparkles,
+  Timer,
+  Wrench,
+} from 'lucide-react';
+import type { Track } from '../data/types';
+import { CodeScrambleTool } from './CodeScrambleTool';
+import { DailyPromptTool } from './DailyPromptTool';
+import { AlgoVisualizerTool } from './AlgoVisualizerTool';
+import { SqlPlaygroundTool } from './SqlPlaygroundTool';
+import { DevToolsPanel } from './DevToolsPanel';
+import { SyntaxCompareTool } from './SyntaxCompareTool';
+import { BigOReferenceTool } from './BigOReferenceTool';
+
+interface LabViewProps {
+  tracks: Track[];
+  activeTrackId: string;
+  onAwardXp: (amount: number, reason: string) => void;
+  onOpenTypingDrill: () => void;
+  onOpenTimeAttack: () => void;
+  onOpenPlacementTest: () => void;
+}
+
+type MainTab = 'latihan' | 'devtools' | 'konsep';
+type LatihanTool = 'scramble' | 'daily' | 'algo' | 'sql';
+type KonsepTool = 'compare' | 'bigo';
+
+export function LabView({
+  tracks,
+  activeTrackId,
+  onAwardXp,
+  onOpenTypingDrill,
+  onOpenTimeAttack,
+  onOpenPlacementTest,
+}: LabViewProps) {
+  const [mainTab, setMainTab] = useState<MainTab>('latihan');
+  const [latihanTool, setLatihanTool] = useState<LatihanTool>('scramble');
+  const [konsepTool, setKonsepTool] = useState<KonsepTool>('compare');
+
+  return (
+    <section className="mx-auto max-w-[1360px] px-4 py-7 sm:px-6">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white">
+              <FlaskConical className="h-5 w-5" />
+            </span>
+            <h1 className="text-2xl font-black tracking-tight text-[#1E293B] sm:text-3xl">
+              Lab &amp; Alat Belajar
+            </h1>
+          </div>
+          <p className="mt-1 text-sm font-semibold text-[#64748B]">
+            Ruang praktik interaktif, utilitas developer, dan perbandingan konsep lintas bahasa.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+          {(
+            [
+              { id: 'latihan', label: 'Latihan', icon: Puzzle },
+              { id: 'devtools', label: 'Dev Tools', icon: Wrench },
+              { id: 'konsep', label: 'Konsep', icon: ArrowLeftRight },
+            ] as { id: MainTab; label: string; icon: typeof Puzzle }[]
+          ).map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setMainTab(t.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black transition ${
+                  mainTab === t.id
+                    ? 'bg-white text-teal-700 shadow-sm'
+                    : 'text-[#64748B] hover:text-[#1E293B]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {mainTab === 'latihan' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={onOpenTypingDrill}
+              className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left transition hover:border-teal-400"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+                <Keyboard className="h-5 w-5" />
+              </span>
+              <div>
+                <div className="text-xs font-black text-[#1E293B]">Ketik Kode</div>
+                <div className="text-[11px] font-medium text-[#64748B]">Latih WPM &amp; akurasi sintaks</div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenTimeAttack}
+              className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left transition hover:border-amber-400"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <Timer className="h-5 w-5" />
+              </span>
+              <div>
+                <div className="text-xs font-black text-[#1E293B]">Time Attack (60s)</div>
+                <div className="text-[11px] font-medium text-[#64748B]">Kuis kilat uji refleks</div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenPlacementTest}
+              className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 text-left transition hover:border-sky-400"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+                <Compass className="h-5 w-5" />
+              </span>
+              <div>
+                <div className="text-xs font-black text-[#1E293B]">Tes Penempatan</div>
+                <div className="text-[11px] font-medium text-[#64748B]">Rekomendasi jalur pemula</div>
+              </div>
+            </button>
+          </div>
+
+          <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
+            <div className="mb-4 flex flex-wrap gap-1.5 border-b border-[#E2E8F0] pb-3">
+              {(
+                [
+                  { id: 'scramble', label: 'Code Scramble', icon: Puzzle },
+                  { id: 'daily', label: 'Daily Prompt', icon: CalendarCheck },
+                  { id: 'algo', label: 'Visualizer Algoritma', icon: Sparkles },
+                  { id: 'sql', label: 'SQL Playground', icon: Database },
+                ] as { id: LatihanTool; label: string; icon: typeof Puzzle }[]
+              ).map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setLatihanTool(item.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      latihanTool === item.id
+                        ? 'border-teal-600 bg-teal-600 text-white'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-teal-300'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {latihanTool === 'scramble' && (
+              <CodeScrambleTool
+                tracks={tracks}
+                activeTrackId={activeTrackId}
+                onAwardXp={onAwardXp}
+              />
+            )}
+            {latihanTool === 'daily' && (
+              <DailyPromptTool tracks={tracks} onAwardXp={onAwardXp} />
+            )}
+            {latihanTool === 'algo' && <AlgoVisualizerTool />}
+            {latihanTool === 'sql' && <SqlPlaygroundTool />}
+          </div>
+        </div>
+      )}
+
+      {mainTab === 'devtools' && (
+        <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
+          <DevToolsPanel />
+        </div>
+      )}
+
+      {mainTab === 'konsep' && (
+        <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
+          <div className="mb-4 flex flex-wrap gap-1.5 border-b border-[#E2E8F0] pb-3">
+            <button
+              type="button"
+              onClick={() => setKonsepTool('compare')}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                konsepTool === 'compare'
+                  ? 'border-teal-600 bg-teal-600 text-white'
+                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-teal-300'
+              }`}
+            >
+              Perbandingan Sintaks
+            </button>
+            <button
+              type="button"
+              onClick={() => setKonsepTool('bigo')}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                konsepTool === 'bigo'
+                  ? 'border-teal-600 bg-teal-600 text-white'
+                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-teal-300'
+              }`}
+            >
+              Kompleksitas Big-O
+            </button>
+          </div>
+          {konsepTool === 'compare' ? <SyntaxCompareTool /> : <BigOReferenceTool />}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default LabView;

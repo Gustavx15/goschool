@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ACHIEVEMENTS, TRACKS } from './data';
 import { MINI_PROJECTS } from './data/projects';
 import type {
@@ -45,6 +45,11 @@ import { AuthModal, type AuthModalMode, type AuthUserMeta } from './components/A
 import { CodeTypingDrill } from './components/CodeTypingDrill';
 import { TimeAttackModal } from './components/TimeAttackModal';
 import { FocusTimerWidget } from './components/FocusTimerWidget';
+import { PlacementTestModal } from './components/PlacementTestModal';
+import { ShortcutsModal } from './components/ShortcutsModal';
+import { ChangelogModal } from './components/ChangelogModal';
+import { FeedbackModal } from './components/FeedbackModal';
+const LabView = lazy(() => import('./components/LabView'));
 import { ToastContainer } from './components/ToastContainer';
 import { fetchCloudProgress, pushCloudProgress, supabase } from './lib/supabase';
 
@@ -76,6 +81,7 @@ function parseHashRoute(): {
     'docs',
     'path',
     'catalog',
+    'lab',
     'cheatsheet',
     'achievements',
     'profile',
@@ -107,6 +113,10 @@ export function App() {
   const [flashcardOpen, setFlashcardOpen] = useState(false);
   const [typingOpen, setTypingOpen] = useState(false);
   const [timeAttackOpen, setTimeAttackOpen] = useState(false);
+  const [placementOpen, setPlacementOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [verifyOpen, setVerifyOpen] = useState(() => initialHash.verifyCode !== undefined);
   const [verifyInitialCode, setVerifyInitialCode] = useState(initialHash.verifyCode ?? '');
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -305,6 +315,9 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
+      } else if (e.key === '?' && !['INPUT','TEXTAREA','SELECT'].includes((e.target as HTMLElement)?.tagName ?? '')) {
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -839,6 +852,7 @@ export function App() {
           onOpenFlashcards={() => setFlashcardOpen(true)}
           onOpenTypingDrill={() => setTypingOpen(true)}
           onOpenTimeAttack={() => setTimeAttackOpen(true)}
+          onOpenPlacementTest={() => setPlacementOpen(true)}
           onOpenVerifyCert={() => {
             setVerifyInitialCode('');
             setVerifyOpen(true);
@@ -858,6 +872,7 @@ export function App() {
           onOpenAuth={handleOpenAuth}
           onSignOut={handleSignOut}
           onGoToAchievements={() => setTab('achievements')}
+          onImportProgress={(raw) => setProgress((p) => normalizeProgress(raw, { darkMode: p.darkMode, soundEnabled: p.soundEnabled }))}
           onToast={(title, message, tone = 'info') => pushToast({ title, message, tone })}
         />
       ) : tab === 'catalog' ? (
@@ -870,6 +885,17 @@ export function App() {
           onSelectTrack={(id) => handleSelectTrack(id, 'docs')}
           onOpenCertificate={handleOpenCertificate}
         />
+      ) : tab === 'lab' ? (
+        <Suspense fallback={<div className="p-10 text-center text-sm font-bold text-slate-500">Memuat Lab...</div>}>
+          <LabView
+            tracks={TRACKS}
+            activeTrackId={activeTrack.id}
+            onAwardXp={awardBonusXp}
+            onOpenTypingDrill={() => setTypingOpen(true)}
+            onOpenTimeAttack={() => setTimeAttackOpen(true)}
+            onOpenPlacementTest={() => setPlacementOpen(true)}
+          />
+        </Suspense>
       ) : tab === 'cheatsheet' ? (
         <CheatsheetView
           soundEnabled={progress.soundEnabled}
@@ -974,10 +1000,31 @@ export function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setChangelogOpen(true)}
+                className="font-bold text-teal-700 transition hover:underline"
+              >
+                Yang Baru (v1.3)
+              </button>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(true)}
+                className="font-bold text-slate-600 transition hover:text-teal-700 hover:underline"
+              >
+                Pintasan (?)
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeedbackOpen(true)}
+                className="font-bold text-rose-600 transition hover:underline"
+              >
+                Lapor Soal
+              </button>
+              <button
+                type="button"
                 onClick={() => setAboutOpen(true)}
                 className="font-bold text-slate-700 transition hover:text-teal-700 hover:underline"
               >
-                Tentang &amp; Kebijakan Privasi
+                Tentang &amp; Privasi
               </button>
             </div>
           </div>
@@ -1061,6 +1108,21 @@ export function App() {
         tracks={TRACKS}
         onClose={() => setTimeAttackOpen(false)}
         onAwardXp={awardBonusXp}
+      />
+
+      <PlacementTestModal
+        open={placementOpen}
+        onClose={() => setPlacementOpen(false)}
+        onSelectTrack={(id) => handleSelectTrack(id, 'docs')}
+      />
+
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <ChangelogModal open={changelogOpen} onClose={() => setChangelogOpen(false)} />
+      <FeedbackModal
+        open={feedbackOpen}
+        tracks={TRACKS}
+        activeTrackId={activeTrack.id}
+        onClose={() => setFeedbackOpen(false)}
       />
 
       <FocusTimerWidget

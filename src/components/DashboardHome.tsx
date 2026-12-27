@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import {
  ArrowRight,
  Award,
@@ -37,6 +37,7 @@ interface DashboardHomeProps {
  onOpenFlashcards: () => void;
  onOpenTypingDrill: () => void;
  onOpenTimeAttack: () => void;
+ onOpenPlacementTest?: () => void;
  onOpenVerifyCert: () => void;
  onOpenAuth: (mode?: 'login' | 'register') => void;
  onStartDailyChallenge: () => void;
@@ -103,6 +104,7 @@ export function DashboardHome({
  onOpenFlashcards,
  onOpenTypingDrill,
  onOpenTimeAttack,
+ onOpenPlacementTest,
  onOpenVerifyCert,
  onOpenAuth,
  onStartDailyChallenge,
@@ -215,6 +217,24 @@ export function DashboardHome({
  </button>
  )}
  </div>
+
+ {stats.completedLessons.length === 0 && onOpenPlacementTest && (
+ <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3">
+ <div className="flex items-center gap-2.5">
+ <Compass className="h-5 w-5 shrink-0 text-teal-600" />
+ <div className="text-xs font-bold text-teal-900">
+ Baru mulai belajar? Ikuti <strong>Tes Penempatan 1 menit</strong> agar sistem merekomendasikan jalur awal yang paling pas.
+ </div>
+ </div>
+ <button
+ type="button"
+ onClick={onOpenPlacementTest}
+ className="rounded-xl bg-teal-600 px-3.5 py-1.5 text-xs font-black text-white transition hover:bg-teal-700"
+ >
+ Mulai Tes
+ </button>
+ </div>
+ )}
 
  {/* Bento Grid */}
  <div className="grid grid-cols-1 gap-4 md:grid-cols-12">

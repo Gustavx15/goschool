@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
  Award,
  Camera,
@@ -11,7 +11,10 @@ import {
  LogOut,
  Mail,
  Save,
+ Download,
+ ImageDown,
  Trash2,
+ Upload,
  User,
  Zap,
 } from 'lucide-react';
@@ -41,6 +44,7 @@ interface ProfileViewProps {
  onOpenAuth: (mode?: 'login' | 'register') => void;
  onSignOut: () => void;
  onGoToAchievements: () => void;
+ onImportProgress?: (raw: Record<string, unknown>) => void;
  onToast: (title: string, message?: string, tone?: 'info' | 'xp' | 'warn') => void;
 }
 
@@ -68,6 +72,7 @@ export function ProfileView({
  onOpenAuth,
  onSignOut,
  onGoToAchievements,
+ onImportProgress,
  onToast,
 }: ProfileViewProps) {
  const [name, setName] = useState(stats.displayName);
@@ -81,6 +86,99 @@ export function ProfileView({
  const [savingCreds, setSavingCreds] = useState(false);
 
  const fileInputRef = useRef<HTMLInputElement>(null);
+ const importInputRef = useRef<HTMLInputElement>(null);
+
+ const handleExportBackup = () => {
+ try {
+ const payload = {
+ exportedAt: new Date().toISOString(),
+ app: 'GoSchool',
+ progress: stats,
+ };
+ const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement('a');
+ a.href = url;
+ a.download = 'goschool-backup.json';
+ a.click();
+ URL.revokeObjectURL(url);
+ onToast('Backup diunduh', 'File goschool-backup.json siap disimpan.', 'xp');
+ } catch {
+ onToast('Gagal ekspor backup', undefined, 'warn');
+ }
+ };
+
+ const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+ const file = e.target.files?.[0];
+ e.target.value = '';
+ if (!file || !onImportProgress) return;
+ const reader = new FileReader();
+ reader.onload = () => {
+ try {
+ const parsed = JSON.parse(String(reader.result));
+ const data = parsed?.progress ?? parsed;
+ if (!data || typeof data !== 'object') throw new Error('invalid');
+ onImportProgress(data as Record<string, unknown>);
+ onToast('Backup berhasil dipulihkan!', undefined, 'xp');
+ } catch {
+ onToast('File backup tidak valid', 'Pastikan memakai file JSON dari GoSchool.', 'warn');
+ }
+ };
+ reader.readAsText(file);
+ };
+
+ const handleDownloadShareCard = () => {
+ try {
+ const canvas = document.createElement('canvas');
+ canvas.width = 1000;
+ canvas.height = 520;
+ const ctx = canvas.getContext('2d');
+ if (!ctx) return;
+ const grad = ctx.createLinearGradient(0, 0, 1000, 520);
+ grad.addColorStop(0, '#0F766E');
+ grad.addColorStop(0.6, '#0D9488');
+ grad.addColorStop(1, '#0F172A');
+ ctx.fillStyle = grad;
+ ctx.fillRect(0, 0, 1000, 520);
+ ctx.fillStyle = 'rgba(255,255,255,0.1)';
+ ctx.fillRect(48, 48, 904, 424);
+ ctx.fillStyle = '#CCFBF1';
+ ctx.font = 'bold 22px system-ui, sans-serif';
+ ctx.fillText('GOSCHOOL • RINGKASAN BELAJAR', 84, 110);
+ ctx.fillStyle = '#FFFFFF';
+ ctx.font = 'bold 46px system-ui, sans-serif';
+ ctx.fillText(stats.displayName || 'Pelajar GoSchool', 84, 178);
+ const metrics = [
+ { label: 'LEVEL', value: String(stats.level) },
+ { label: 'TOTAL XP', value: String(stats.xp) },
+ { label: 'STREAK', value: stats.streak + ' hari' },
+ { label: 'SERTIFIKAT', value: stats.completedTracks + '/' + totalTracks },
+ ];
+ metrics.forEach((m, i) => {
+ const x = 84 + i * 212;
+ ctx.fillStyle = 'rgba(255,255,255,0.14)';
+ ctx.fillRect(x, 240, 192, 130);
+ ctx.fillStyle = '#FFFFFF';
+ ctx.font = 'bold 38px system-ui, sans-serif';
+ ctx.fillText(m.value, x + 20, 310);
+ ctx.fillStyle = '#CCFBF1';
+ ctx.font = 'bold 15px system-ui, sans-serif';
+ ctx.fillText(m.label, x + 20, 344);
+ });
+ ctx.fillStyle = '#E2E8F0';
+ ctx.font = '600 18px system-ui, sans-serif';
+ ctx.fillText('Modul selesai: ' + stats.completedLessons.length + ' • Akurasi: ' + stats.accuracy + '%', 84, 425);
+ const url = canvas.toDataURL('image/png');
+ const a = document.createElement('a');
+ a.href = url;
+ a.download = 'goschool-progress.png';
+ a.click();
+ onToast('Kartu pencapaian diunduh!', 'Siap dibagikan ke portofolio atau medsos.', 'xp');
+ } catch {
+ onToast('Gagal membuat kartu', undefined, 'warn');
+ }
+ };
+
 
  useEffect(() => {
  setName(stats.displayName);
@@ -364,6 +462,49 @@ export function ProfileView({
  </div>
 
  <ActivityHeatmap dailyHistory={stats.dailyHistory} currentStreak={stats.streak} />
+
+ <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#E2E8F0] bg-white p-5">
+ <div>
+ <h3 className="text-sm font-black text-[#1E293B]">Backup Data &amp; Kartu Pencapaian</h3>
+ <p className="text-xs font-semibold text-[#64748B]">
+ Ekspor/impor progres sebagai JSON atau unduh gambar ringkasan belajar PNG.
+ </p>
+ </div>
+ <div className="flex flex-wrap items-center gap-2">
+ <button
+ type="button"
+ onClick={handleDownloadShareCard}
+ className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-black text-white transition hover:bg-teal-700"
+ >
+ <ImageDown className="h-3.5 w-3.5" /> Unduh Kartu PNG
+ </button>
+ <button
+ type="button"
+ onClick={handleExportBackup}
+ className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs font-bold text-[#1E293B] transition hover:border-teal-400"
+ >
+ <Download className="h-3.5 w-3.5" /> Ekspor JSON
+ </button>
+ {onImportProgress && (
+ <>
+ <button
+ type="button"
+ onClick={() => importInputRef.current?.click()}
+ className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-bold text-[#1E293B] transition hover:border-teal-400"
+ >
+ <Upload className="h-3.5 w-3.5" /> Impor JSON
+ </button>
+ <input
+ ref={importInputRef}
+ type="file"
+ accept="application/json,.json"
+ onChange={handleImportBackup}
+ className="hidden"
+ />
+ </>
+ )}
+ </div>
+ </div>
 
  <div className="grid gap-6 lg:grid-cols-2">
  <form

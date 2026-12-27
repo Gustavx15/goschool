@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
  BookMarked,
  BookOpen,
@@ -7,6 +7,7 @@ import {
  CloudOff,
  Download,
  Flame,
+ FlaskConical,
  Grid,
  Home,
  Loader2,
@@ -31,6 +32,7 @@ export type NavTab =
  | 'docs'
  | 'path'
  | 'catalog'
+ | 'lab'
  | 'cheatsheet'
  | 'achievements'
  | 'profile';
@@ -135,6 +137,7 @@ export function TopNav({
  { id: 'docs', label: 'Materi', icon: BookOpen },
  { id: 'path', label: 'Peta', icon: Map },
  { id: 'catalog', label: 'Bahasa', icon: Grid },
+ { id: 'lab', label: 'Lab', icon: FlaskConical },
  { id: 'cheatsheet', label: 'Referensi', icon: BookMarked },
  { id: 'achievements', label: 'Pencapaian', icon: Trophy },
  ];
@@ -143,7 +146,7 @@ export function TopNav({
  { id: 'home', label: 'Beranda', icon: Home },
  { id: 'docs', label: 'Materi', icon: BookOpen },
  { id: 'path', label: 'Peta', icon: Map },
- { id: 'catalog', label: 'Bahasa', icon: Grid },
+ { id: 'lab', label: 'Lab', icon: FlaskConical },
  { id: 'achievements', label: 'Progres', icon: Trophy },
  ];
 
