@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
  CheckCircle2,
  ChevronLeft,
@@ -23,7 +23,34 @@ interface FlashcardModalProps {
 }
 
 type CardMark = 'known' | 'review';
-type FilterMode = 'all' | 'review' | 'known';
+type FilterMode = 'all' | 'due' | 'review' | 'known';
+
+interface SrsRecord {
+ intervalDays: number;
+ dueAt: number;
+}
+
+const SRS_KEY = 'goschool_flashcard_srs';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function loadSrs(): Record<string, SrsRecord> {
+ try {
+ const raw = window.localStorage.getItem(SRS_KEY);
+ if (!raw) return {};
+ const parsed = JSON.parse(raw);
+ return parsed && typeof parsed === 'object' ? parsed : {};
+ } catch {
+ return {};
+ }
+}
+
+function formatDueLabel(rec: SrsRecord | undefined): string | null {
+ if (!rec) return null;
+ const diffDays = Math.ceil((rec.dueAt - Date.now()) / DAY_MS);
+ if (diffDays <= 0) return 'Jatuh tempo';
+ if (diffDays === 1) return 'Ulang besok';
+ return 'Ulang ' + diffDays + ' hari lagi';
+}
 
 export function FlashcardModal({
  open,
@@ -51,6 +78,7 @@ export function FlashcardModal({
  );
 
  const [localMarks, setLocalMarks] = useState<Record<string, CardMark>>({});
+ const [srsMap, setSrsMap] = useState<Record<string, SrsRecord>>(() => loadSrs());
  const marks = savedMarks ?? localMarks;
 
  const [filterMode, setFilterMode] = useState<FilterMode>('all');
@@ -61,8 +89,15 @@ export function FlashcardModal({
  const filteredIndices = useMemo(() => {
  const all = baseCards.map((_, i) => i);
  if (filterMode === 'all') return all;
+ if (filterMode === 'due') {
+ const now = Date.now();
+ return all.filter((i) => {
+ const rec = srsMap[baseCards[i].id];
+ return rec ? rec.dueAt <= now : marks[baseCards[i].id] === 'review';
+ });
+ }
  return all.filter((i) => marks[baseCards[i].id] === filterMode);
- }, [baseCards, filterMode, marks]);
+ }, [baseCards, filterMode, marks, srsMap]);
 
  useEffect(() => {
  setFilterMode('all');
@@ -118,9 +153,11 @@ export function FlashcardModal({
 
  const knownCount = baseCards.filter((c) => marks[c.id] === 'known').length;
  const reviewCount = baseCards.filter((c) => marks[c.id] === 'review').length;
+ const dueCount = baseCards.filter((c) => { const rec = srsMap[c.id]; return rec ? rec.dueAt <= Date.now() : marks[c.id] === 'review'; }).length;
  const hasActiveCard = safeOrder.length > 0;
  const card = hasActiveCard ? baseCards[safeOrder[index % safeOrder.length]] : null;
  const currentMark = card ? marks[card.id] : undefined;
+ const currentDueLabel = card ? formatDueLabel(srsMap[card.id]) : null;
 
  const handleShuffle = () => {
  const next = [...safeOrder];
@@ -141,6 +178,32 @@ export function FlashcardModal({
  } else {
  setLocalMarks((prev) => ({ ...prev, [card.id]: status }));
  }
+ setSrsMap((prev) => {
+ const old = prev[card.id];
+ const nextInterval =
+ status === 'review'
+ ? 1
+ : !old || old.intervalDays < 1
+ ? 3
+ : old.intervalDays < 3
+ ? 3
+ : old.intervalDays < 7
+ ? 7
+ : 14;
+ const next = {
+ ...prev,
+ [card.id]: {
+ intervalDays: nextInterval,
+ dueAt: Date.now() + nextInterval * DAY_MS,
+ },
+ };
+ try {
+ window.localStorage.setItem(SRS_KEY, JSON.stringify(next));
+ } catch {
+ // ignore quota errors
+ }
+ return next;
+ });
  playTap(soundEnabled);
  if (filterMode === 'all') {
  handleNext();
@@ -204,6 +267,7 @@ export function FlashcardModal({
  {(
  [
  { id: 'all' as FilterMode, label: `Semua (${baseCards.length})` },
+ { id: 'due' as FilterMode, label: `Jatuh Tempo (${dueCount})` },
  { id: 'review' as FilterMode, label: `Perlu Ulangi (${reviewCount})` },
  { id: 'known' as FilterMode, label: `Sudah Paham (${knownCount})` },
  ]
@@ -234,7 +298,7 @@ export function FlashcardModal({
  <div className="flex min-h-[220px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center">
  <p className="text-sm font-black text-[#475569]">
  Belum ada kartu di kategori{' '}
- {filterMode === 'review' ? 'Perlu Ulangi' : 'Sudah Paham'}.
+ {filterMode === 'due' ? 'Jatuh Tempo' : filterMode === 'review' ? 'Perlu Ulangi' : 'Sudah Paham'}.
  </p>
  <button
  type="button"
@@ -271,6 +335,11 @@ export function FlashcardModal({
  }`}
  >
  {currentMark === 'known' ? 'Paham' : 'Perlu Ulangi'}
+ </span>
+ )}
+ {currentDueLabel && (
+ <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+ {currentDueLabel}
  </span>
  )}
  </div>

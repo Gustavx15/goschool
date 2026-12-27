@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import {
  Award,
  Bookmark,
@@ -129,6 +129,29 @@ export function AchievementsView({
  setTimeout(() => URL.revokeObjectURL(url), 1000);
  };
 
+ const weaknessStats = (() => {
+ const byTrack: Record<string, { name: string; accent: string; count: number }> = {};
+ const byType: Record<string, number> = { mcq: 0, output: 0, fill: 0 };
+ const wrongSet = new Set(stats.wrongQuestionIds ?? []);
+ if (wrongSet.size > 0) {
+ tracks.forEach((t) => {
+ t.lessons.forEach((l) => {
+ l.questions.forEach((q) => {
+ if (!wrongSet.has(q.id)) return;
+ if (!byTrack[t.id]) byTrack[t.id] = { name: t.name, accent: t.accent, count: 0 };
+ byTrack[t.id].count += 1;
+ byType[q.type] = (byType[q.type] ?? 0) + 1;
+ });
+ });
+ });
+ }
+ const topTracks = Object.entries(byTrack)
+ .map(([id, v]) => ({ id, ...v }))
+ .sort((a, b) => b.count - a.count)
+ .slice(0, 4);
+ const maxCount = Math.max(1, ...topTracks.map((t) => t.count));
+ return { totalWrong: wrongSet.size, topTracks, byType, maxCount };
+ })();
  const unlockedBadgesCount = achievements.filter((a) => a.condition(stats)).length;
 
  const heatmapDays = Array.from({ length: 28 }, (_, i) => {
@@ -139,6 +162,76 @@ export function AchievementsView({
 
  return (
  <section className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6">
+ {weaknessStats.totalWrong > 0 && (
+ <div className="mb-8 rounded-3xl border border-[#E2E8F0] bg-white p-6">
+ <div className="flex flex-wrap items-center justify-between gap-3">
+ <div>
+ <h2 className="flex items-center gap-2 text-lg font-black text-[#1E293B]">
+ <Target className="h-5 w-5 text-rose-500" />
+ Analisis Topik Terlemah
+ </h2>
+ <p className="mt-0.5 text-xs font-semibold text-[#64748B]">
+ Berdasarkan {weaknessStats.totalWrong} soal yang perlu kamu ulas kembali.
+ </p>
+ </div>
+ <button
+ type="button"
+ onClick={onStartMistakesReview}
+ className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-black text-white transition hover:bg-rose-700"
+ >
+ <RotateCcw className="h-3.5 w-3.5" /> Ulas Sekarang
+ </button>
+ </div>
+
+ <div className="mt-4 grid gap-4 md:grid-cols-2">
+ <div className="space-y-2.5">
+ <div className="text-[11px] font-black uppercase tracking-wide text-[#64748B]">
+ Jalur Paling Sering Salah
+ </div>
+ {weaknessStats.topTracks.map((t) => (
+ <div key={t.id} className="space-y-1">
+ <div className="flex items-center justify-between text-xs font-bold text-[#1E293B]">
+ <span>{t.name}</span>
+ <span className="text-rose-600">{t.count} soal</span>
+ </div>
+ <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+ <div
+ className="h-full rounded-full transition-all"
+ style={{
+ width: Math.max(10, Math.round((t.count / weaknessStats.maxCount) * 100)) + '%',
+ backgroundColor: t.accent,
+ }}
+ />
+ </div>
+ </div>
+ ))}
+ </div>
+
+ <div>
+ <div className="mb-2.5 text-[11px] font-black uppercase tracking-wide text-[#64748B]">
+ Berdasarkan Tipe Soal
+ </div>
+ <div className="grid grid-cols-3 gap-2">
+ {(
+ [
+ { key: 'mcq', label: 'Pilihan Ganda' },
+ { key: 'output', label: 'Tebak Output' },
+ { key: 'fill', label: 'Isi Kode' },
+ ] as const
+ ).map((tp) => (
+ <div key={tp.key} className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-center">
+ <div className="text-lg font-black text-[#1E293B]">
+ {weaknessStats.byType[tp.key] ?? 0}
+ </div>
+ <div className="mt-0.5 text-[10px] font-bold text-[#64748B]">{tp.label}</div>
+ </div>
+ ))}
+ </div>
+ </div>
+ </div>
+ </div>
+ )}
+
  <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
  <div>
  <h1 className="text-3xl font-black tracking-tight text-[#1E293B]">
