@@ -18,6 +18,7 @@ import { DEEP_A } from './deepA';
 import { DEEP_B } from './deepB';
 import { DEEP_C } from './deepC';
 import { DEEP_D } from './deepD';
+import { W3_DEPTH_WEB_A } from './w3DepthWebA';
 import { enrichTrackCurriculum } from './enrichCurriculum';
 
 const LEVEL_ORDER: Record<DifficultyLevel, number> = {
@@ -44,9 +45,12 @@ const BASE_TRACKS: Track[] = [
 
 export const TRACKS: Track[] = BASE_TRACKS.map((track) => {
   const extras = ALL_PACKS.flatMap((pack) => pack[track.id] ?? []);
-  const merged = [...track.lessons, ...extras].sort(
-    (a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level],
-  );
+  const merged = [...track.lessons, ...extras]
+    .sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level])
+    .map((lesson) => {
+      const extraCards = W3_DEPTH_WEB_A[lesson.id];
+      return extraCards ? { ...lesson, cards: [...lesson.cards, ...extraCards] } : lesson;
+    });
   return enrichTrackCurriculum({ ...track, lessons: merged });
 });
 
