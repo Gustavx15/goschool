@@ -26,6 +26,7 @@ import { W3_DEPTH_MODERN_E } from './w3DepthModernE';
 import { W3_DEPTH_WEB_F } from './w3DepthWebF';
 import { W3_DEPTH_MOBILE_G } from './w3DepthMobileG';
 import { W3_DEPTH_FINAL_H } from './w3DepthFinalH';
+import { ZERO_START_A } from './zeroStartA';
 import { enrichTrackCurriculum } from './enrichCurriculum';
 
 const LEVEL_ORDER: Record<DifficultyLevel, number> = {
@@ -35,6 +36,9 @@ const LEVEL_ORDER: Record<DifficultyLevel, number> = {
 };
 
 const ALL_PACKS = [EXPAND_A, EXPAND_B, EXPAND_C, EXPAND_D, DEEP_A, DEEP_B, DEEP_C, DEEP_D];
+const ZERO_START_CARDS: Record<string, typeof W3_DEPTH_WEB_A[string]> = {
+  ...ZERO_START_A,
+};
 const W3_DEPTH_CARDS: Record<string, typeof W3_DEPTH_WEB_A[string]> = {
   ...W3_DEPTH_WEB_A,
   ...W3_DEPTH_BACKEND_B,
@@ -65,8 +69,10 @@ export const TRACKS: Track[] = BASE_TRACKS.map((track) => {
   const merged = [...track.lessons, ...extras]
     .sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level])
     .map((lesson) => {
-      const extraCards = W3_DEPTH_CARDS[lesson.id];
-      return extraCards ? { ...lesson, cards: [...lesson.cards, ...extraCards] } : lesson;
+      const zeroCards = ZERO_START_CARDS[lesson.id] ?? [];
+      const extraCards = W3_DEPTH_CARDS[lesson.id] ?? [];
+      if (!zeroCards.length && !extraCards.length) return lesson;
+      return { ...lesson, cards: [...zeroCards, ...lesson.cards, ...extraCards] };
     });
   return enrichTrackCurriculum({ ...track, lessons: merged });
 });
