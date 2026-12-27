@@ -20,6 +20,7 @@ import { DEEP_C } from './deepC';
 import { DEEP_D } from './deepD';
 import { W3_DEPTH_WEB_A } from './w3DepthWebA';
 import { W3_DEPTH_BACKEND_B } from './w3DepthBackendB';
+import { W3_DEPTH_FRONTEND_C } from './w3DepthFrontendC';
 import { enrichTrackCurriculum } from './enrichCurriculum';
 
 const LEVEL_ORDER: Record<DifficultyLevel, number> = {
@@ -32,6 +33,7 @@ const ALL_PACKS = [EXPAND_A, EXPAND_B, EXPAND_C, EXPAND_D, DEEP_A, DEEP_B, DEEP_
 const W3_DEPTH_CARDS: Record<string, typeof W3_DEPTH_WEB_A[string]> = {
   ...W3_DEPTH_WEB_A,
   ...W3_DEPTH_BACKEND_B,
+  ...W3_DEPTH_FRONTEND_C,
 };
 
 const BASE_TRACKS: Track[] = [
