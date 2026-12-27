@@ -29,6 +29,7 @@ import { W3_DEPTH_FINAL_H } from './w3DepthFinalH';
 import { ZERO_START_A } from './zeroStartA';
 import { ZERO_START_B } from './zeroStartB';
 import { ZERO_START_C } from './zeroStartC';
+import { ZERO_START_D } from './zeroStartD';
 import { enrichTrackCurriculum } from './enrichCurriculum';
 
 const LEVEL_ORDER: Record<DifficultyLevel, number> = {
@@ -42,6 +43,7 @@ const ZERO_START_CARDS: Record<string, typeof W3_DEPTH_WEB_A[string]> = {
   ...ZERO_START_A,
   ...ZERO_START_B,
   ...ZERO_START_C,
+  ...ZERO_START_D,
 };
 const W3_DEPTH_CARDS: Record<string, typeof W3_DEPTH_WEB_A[string]> = {
   ...W3_DEPTH_WEB_A,
