@@ -8,10 +8,21 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules')) return 'vendor';
-          if (id.includes('/src/data/deep')) return 'curriculum-deep';
-          if (id.includes('/src/data/expand')) return 'curriculum-expand';
-          if (id.includes('/src/data/tracks')) return 'curriculum-core';
+          const norm = id.replace(/\\/g, '/');
+          if (norm.includes('node_modules')) return 'vendor';
+          if (norm.includes('/src/data/w3Depth')) return 'curriculum-w3depth';
+          if (norm.includes('/src/data/zeroStart')) return 'curriculum-zerostart';
+          if (norm.includes('/src/data/reference')) return 'data-reference';
+          if (norm.includes('/src/data/deep')) return 'curriculum-deep';
+          if (norm.includes('/src/data/expand')) return 'curriculum-expand';
+          if (norm.includes('/src/data/tracks')) return 'curriculum-core';
+          if (
+            norm.includes('/src/data/cheatsheets') ||
+            norm.includes('/src/data/glossary') ||
+            norm.includes('/src/data/projects')
+          ) {
+            return 'data-extras';
+          }
           return undefined;
         },
       },
