@@ -1,4 +1,17 @@
-export type RefLang = 'html' | 'css' | 'js' | 'python' | 'sql';
+import { REFERENCE_EXTRA_ITEMS } from './referenceExtra';
+
+export type RefLang =
+  | 'html'
+  | 'css'
+  | 'js'
+  | 'python'
+  | 'sql'
+  | 'php'
+  | 'java'
+  | 'go'
+  | 'rust'
+  | 'kotlin'
+  | 'swift';
 export type RefBadge = 'dasar' | 'populer' | 'modern';
 
 export interface ReferenceItem {
@@ -19,6 +32,12 @@ export const REF_LANG_META: Record<RefLang, { label: string; shortLabel: string;
   js: { label: 'JS Methods', shortLabel: 'JavaScript', countHint: 'Array, String, Object, JSON, Math & DOM' },
   python: { label: 'Python Reference', shortLabel: 'Python', countHint: 'Built-in, String, List & Dictionary' },
   sql: { label: 'SQL Reference', shortLabel: 'SQL', countHint: 'Query, Filter, Join & Fungsi Agregat' },
+  php: { label: 'PHP Reference', shortLabel: 'PHP', countHint: 'Output, Array, String, Validasi & JSON' },
+  java: { label: 'Java Reference', shortLabel: 'Java', countHint: 'Koleksi, String, Stream & Exception' },
+  go: { label: 'Go Reference', shortLabel: 'Go', countHint: 'Slice, Map, Struct, Defer & Goroutine' },
+  rust: { label: 'Rust Reference', shortLabel: 'Rust', countHint: 'Ownership, Option, Result, Match & Iterator' },
+  kotlin: { label: 'Kotlin Reference', shortLabel: 'Kotlin', countHint: 'Null Safety, Koleksi, When & Data Class' },
+  swift: { label: 'Swift Reference', shortLabel: 'Swift', countHint: 'Optional, Guard, Struct & Switch' },
 };
 
 export const REFERENCE_ITEMS: ReferenceItem[] = [
@@ -1342,4 +1361,5 @@ export const REFERENCE_ITEMS: ReferenceItem[] = [
     example: "SELECT nama,\n  CASE WHEN nilai >= 85 THEN 'Sangat Baik'\n       WHEN nilai >= 70 THEN 'Baik'\n       ELSE 'Perlu Latihan' END AS predikat\nFROM siswa;",
     badge: 'modern',
   },
+  ...REFERENCE_EXTRA_ITEMS,
 ];

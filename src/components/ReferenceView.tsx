@@ -18,7 +18,19 @@ const BADGE_STYLE: Record<RefBadge, { label: string; cls: string }> = {
   modern: { label: 'Modern', cls: 'bg-sky-50 text-sky-700' },
 };
 
-const LANG_ORDER: RefLang[] = ['html', 'css', 'js', 'python', 'sql'];
+const LANG_ORDER: RefLang[] = [
+  'html',
+  'css',
+  'js',
+  'python',
+  'sql',
+  'php',
+  'java',
+  'go',
+  'rust',
+  'kotlin',
+  'swift',
+];
 
 export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
   const [selectedLang, setSelectedLang] = useState<'all' | RefLang>('all');
@@ -33,6 +45,12 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
       js: 0,
       python: 0,
       sql: 0,
+      php: 0,
+      java: 0,
+      go: 0,
+      rust: 0,
+      kotlin: 0,
+      swift: 0,
     };
     for (const item of REFERENCE_ITEMS) counts[item.lang] += 1;
     return counts;

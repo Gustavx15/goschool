@@ -43,6 +43,12 @@ const REF_TO_RUNNER_LANG: Record<Exclude<RefLang, 'sql'>, RunnerLang> = {
   css: 'css',
   js: 'javascript',
   python: 'python',
+  php: 'php',
+  java: 'java',
+  go: 'go',
+  rust: 'rust',
+  kotlin: 'kotlin',
+  swift: 'swift',
 };
 
 export function LabView({
