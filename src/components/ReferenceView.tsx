@@ -24,6 +24,8 @@ const LANG_ORDER: RefLang[] = [
   'nodejs', 'dart', 'flutter', 'ruby', 'mongodb', 'git', 'docker', 'linux',
 ];
 
+const NON_RUNNER_LANGS = new Set<RefLang>(['mongodb', 'git', 'docker', 'linux']);
+
 export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
   const [selectedLang, setSelectedLang] = useState<'all' | RefLang>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
@@ -78,17 +80,17 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-teal-600" />
-            <h2 className="text-lg font-black text-[#1E293B]">
+            <BookOpen className="h-5 w-5 shrink-0 text-teal-600" />
+            <h2 className="text-base font-black text-[#1E293B] sm:text-lg">
               Ensiklopedia Reference ({REFERENCE_ITEMS.length} Entri)
             </h2>
           </div>
           <p className="mt-0.5 text-xs font-medium text-[#64748B]">
-            Kamus cepat tag HTML, properti CSS, method JavaScript, fungsi Python, dan klausa SQL.
+            Kamus cepat 28 bahasa &amp; teknologi: tag, properti, method, dan sintaks penting.
           </p>
         </div>
 
@@ -114,12 +116,12 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
         </div>
       </div>
 
-      {/* Filter Bahasa */}
-      <div className="flex flex-wrap gap-1.5 border-b border-[#E2E8F0] pb-3">
+      {/* Filter Bahasa: scroll horizontal di HP, wrap rapi di layar lebih lebar */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto border-b border-[#E2E8F0] px-1 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <button
           type="button"
           onClick={() => handleSelectLang('all')}
-          className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+          className={`shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
             selectedLang === 'all'
               ? 'border-teal-600 bg-teal-600 text-white'
               : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-teal-300'
@@ -132,7 +134,7 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
             key={lang}
             type="button"
             onClick={() => handleSelectLang(lang)}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+            className={`shrink-0 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
               selectedLang === lang
                 ? 'border-teal-600 bg-teal-600 text-white'
                 : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-teal-300'
@@ -143,14 +145,14 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
         ))}
       </div>
 
-      {/* Filter Kategori */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Filter Kategori: scroll horizontal di HP */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         {availableCategories.map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => setSelectedCategory(cat)}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
               selectedCategory === cat
                 ? 'bg-[#1E293B] text-white'
                 : 'bg-[#F1F5F9] text-[#475569] hover:bg-[#E2E8F0]'
@@ -181,14 +183,15 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
           {filtered.map((item) => {
             const badge = item.badge ? BADGE_STYLE[item.badge] : null;
             const isCopied = copiedId === item.id;
+            const canTry = Boolean(onTryInRunner && !NON_RUNNER_LANGS.has(item.lang));
             return (
               <article
                 key={item.id}
-                className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-4 transition hover:border-teal-300 hover:bg-white"
+                className="flex min-w-0 flex-col rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC]/60 p-3.5 transition hover:border-teal-300 hover:bg-white sm:p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <code className="rounded-lg bg-[#0F172A] px-2 py-0.5 text-xs font-bold text-teal-300">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <code className="max-w-full break-all rounded-lg bg-[#0F172A] px-2 py-0.5 text-xs font-bold text-teal-300">
                       {item.name}
                     </code>
                     <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#64748B] ring-1 ring-[#E2E8F0]">
@@ -196,7 +199,7 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
                     </span>
                   </div>
                   {badge && (
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
                       {badge.label}
                     </span>
                   )}
@@ -204,11 +207,11 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
 
                 <p className="mt-2 text-xs leading-relaxed text-[#334155]">{item.description}</p>
 
-                <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]">
+                <div className="mt-2 overflow-x-auto rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]">
                   <span className="mr-1.5 text-[10px] font-black uppercase text-[#94A3B8]">
                     Sintaks
                   </span>
-                  <code className="text-[#0F172A]">{item.syntax}</code>
+                  <code className="break-words text-[#0F172A]">{item.syntax}</code>
                 </div>
 
                 <pre className="mt-2 overflow-x-auto rounded-xl bg-[#0F172A] p-3 text-[11px] leading-relaxed text-slate-100">
@@ -239,7 +242,7 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
                       </>
                     )}
                   </button>
-                  {onTryInRunner && (
+                  {canTry && onTryInRunner && (
                     <button
                       type="button"
                       onClick={() => onTryInRunner(item.lang, item.example)}

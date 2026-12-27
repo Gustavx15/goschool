@@ -128,7 +128,7 @@ export function LabView({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+        <div className="flex w-full gap-1 overflow-x-auto rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 sm:w-auto sm:flex-wrap sm:overflow-visible">
           {(
             [
               { id: 'latihan', label: 'Latihan', icon: Puzzle },
@@ -145,7 +145,7 @@ export function LabView({
                 key={t.id}
                 type="button"
                 onClick={() => setMainTab(t.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-black transition ${
                   mainTab === t.id
                     ? 'bg-white text-teal-700 shadow-sm'
                     : 'text-[#64748B] hover:text-[#1E293B]'

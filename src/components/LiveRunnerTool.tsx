@@ -493,14 +493,14 @@ export function LiveRunnerTool({
         </div>
       </div>
 
-      {/* Pilihan Bahasa */}
-      <div className="flex flex-wrap gap-1.5 border-b border-[#E2E8F0] pb-3">
+      {/* Pilihan Bahasa: scroll horizontal di HP agar editor langsung terlihat */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto border-b border-[#E2E8F0] px-1 pb-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {RUNNER_LANGS.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => handleChangeLang(item.id)}
-            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
               lang === item.id
                 ? 'border-teal-600 bg-teal-600 text-white'
                 : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-teal-300'
@@ -518,10 +518,10 @@ export function LiveRunnerTool({
 
       {/* Area Editor & Output */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-[#475569]">{config.fileName}</span>
-            <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="truncate text-xs font-black text-[#475569]">{config.fileName}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleCopy}

@@ -138,15 +138,15 @@ export function CodeBlock({ code, label, soundEnabled = false }: CodeBlockProps)
     <div className="overflow-hidden rounded-2xl border-2 border-[#1E293B] bg-[#0F172A] text-slate-100 shadow-sm">
       {label && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 bg-[#131D31] px-4 py-2 text-xs font-bold text-slate-400">
-          <div className="flex items-center gap-2">
-            <span className="flex gap-1.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex shrink-0 gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
               <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
             </span>
-            <span className="ml-1 font-mono text-[11px]">{label}</span>
+            <span className="ml-1 truncate font-mono text-[11px]">{label}</span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             {showRunnerBtn && (
               <button
                 type="button"
