@@ -28,6 +28,7 @@ import { W3_DEPTH_MOBILE_G } from './w3DepthMobileG';
 import { W3_DEPTH_FINAL_H } from './w3DepthFinalH';
 import { ZERO_START_A } from './zeroStartA';
 import { ZERO_START_B } from './zeroStartB';
+import { ZERO_START_C } from './zeroStartC';
 import { enrichTrackCurriculum } from './enrichCurriculum';
 
 const LEVEL_ORDER: Record<DifficultyLevel, number> = {
@@ -40,6 +41,7 @@ const ALL_PACKS = [EXPAND_A, EXPAND_B, EXPAND_C, EXPAND_D, DEEP_A, DEEP_B, DEEP_
 const ZERO_START_CARDS: Record<string, typeof W3_DEPTH_WEB_A[string]> = {
   ...ZERO_START_A,
   ...ZERO_START_B,
+  ...ZERO_START_C,
 };
 const W3_DEPTH_CARDS: Record<string, typeof W3_DEPTH_WEB_A[string]> = {
   ...W3_DEPTH_WEB_A,
