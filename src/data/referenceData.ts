@@ -1,4 +1,6 @@
 import { REFERENCE_EXTRA_ITEMS } from './referenceExtra';
+import { REFERENCE_EXTRA_B } from './referenceExtraB';
+import { REFERENCE_EXTRA_C } from './referenceExtraC';
 
 export type RefLang =
   | 'html'
@@ -11,7 +13,24 @@ export type RefLang =
   | 'go'
   | 'rust'
   | 'kotlin'
-  | 'swift';
+  | 'swift'
+  | 'c'
+  | 'cpp'
+  | 'csharp'
+  | 'typescript'
+  | 'react'
+  | 'nextjs'
+  | 'tailwind'
+  | 'vue'
+  | 'laravel'
+  | 'nodejs'
+  | 'dart'
+  | 'flutter'
+  | 'ruby'
+  | 'mongodb'
+  | 'git'
+  | 'docker'
+  | 'linux';
 export type RefBadge = 'dasar' | 'populer' | 'modern';
 
 export interface ReferenceItem {
@@ -30,14 +49,31 @@ export const REF_LANG_META: Record<RefLang, { label: string; shortLabel: string;
   html: { label: 'HTML Tags', shortLabel: 'HTML', countHint: 'Struktur, Teks, Form, Tabel & Semantik' },
   css: { label: 'CSS Properties', shortLabel: 'CSS', countHint: 'Box Model, Flexbox, Grid, Tipografi & Efek' },
   js: { label: 'JS Methods', shortLabel: 'JavaScript', countHint: 'Array, String, Object, JSON, Math & DOM' },
-  python: { label: 'Python Reference', shortLabel: 'Python', countHint: 'Built-in, String, List & Dictionary' },
-  sql: { label: 'SQL Reference', shortLabel: 'SQL', countHint: 'Query, Filter, Join & Fungsi Agregat' },
-  php: { label: 'PHP Reference', shortLabel: 'PHP', countHint: 'Output, Array, String, Validasi & JSON' },
-  java: { label: 'Java Reference', shortLabel: 'Java', countHint: 'Koleksi, String, Stream & Exception' },
-  go: { label: 'Go Reference', shortLabel: 'Go', countHint: 'Slice, Map, Struct, Defer & Goroutine' },
-  rust: { label: 'Rust Reference', shortLabel: 'Rust', countHint: 'Ownership, Option, Result, Match & Iterator' },
-  kotlin: { label: 'Kotlin Reference', shortLabel: 'Kotlin', countHint: 'Null Safety, Koleksi, When & Data Class' },
-  swift: { label: 'Swift Reference', shortLabel: 'Swift', countHint: 'Optional, Guard, Struct & Switch' },
+  python: { label: 'Python', shortLabel: 'Python', countHint: 'Built-in, String, List & Dictionary' },
+  sql: { label: 'SQL', shortLabel: 'SQL', countHint: 'Query, Filter, Join & Fungsi Agregat' },
+  php: { label: 'PHP', shortLabel: 'PHP', countHint: 'Output, Array, String, Validasi & JSON' },
+  java: { label: 'Java', shortLabel: 'Java', countHint: 'Koleksi, String, Stream & Exception' },
+  go: { label: 'Go', shortLabel: 'Go', countHint: 'Slice, Map, Struct, Defer & Goroutine' },
+  rust: { label: 'Rust', shortLabel: 'Rust', countHint: 'Ownership, Option, Result, Match & Iterator' },
+  kotlin: { label: 'Kotlin', shortLabel: 'Kotlin', countHint: 'Null Safety, Koleksi, When & Data Class' },
+  swift: { label: 'Swift', shortLabel: 'Swift', countHint: 'Optional, Guard, Struct & Switch' },
+  c: { label: 'C', shortLabel: 'C', countHint: 'printf, scanf, Pointer, Memori & Struct' },
+  cpp: { label: 'C++', shortLabel: 'C++', countHint: 'cout, STL Vector/Map, Sort & Smart Pointer' },
+  csharp: { label: 'C#', shortLabel: 'C#', countHint: 'List, LINQ, Record & Null Safety' },
+  typescript: { label: 'TypeScript', shortLabel: 'TS', countHint: 'Interface, Union, Generics & Utility' },
+  react: { label: 'React', shortLabel: 'React', countHint: 'Hooks, Props, Map Key & Conditional' },
+  nextjs: { label: 'Next.js', shortLabel: 'Next.js', countHint: 'App Router, Layout, Link & Route Handler' },
+  tailwind: { label: 'Tailwind CSS', shortLabel: 'Tailwind', countHint: 'Flex, Grid, Spacing, State & Rounded' },
+  vue: { label: 'Vue.js', shortLabel: 'Vue', countHint: 'ref, computed, v-model, v-for & Events' },
+  laravel: { label: 'Laravel', shortLabel: 'Laravel', countHint: 'Route, Eloquent, Validate, Blade & CSRF' },
+  nodejs: { label: 'Node.js', shortLabel: 'Node.js', countHint: 'fs, path, env, http & npm' },
+  dart: { label: 'Dart', shortLabel: 'Dart', countHint: 'final/const, Null Safety, List & Future' },
+  flutter: { label: 'Flutter', shortLabel: 'Flutter', countHint: 'Scaffold, Column/Row, ListView & State' },
+  ruby: { label: 'Ruby', shortLabel: 'Ruby', countHint: 'puts, each/map, Hash & def' },
+  mongodb: { label: 'MongoDB', shortLabel: 'MongoDB', countHint: 'CRUD, Operator $ & Aggregate' },
+  git: { label: 'Git & GitHub', shortLabel: 'Git', countHint: 'Status, Commit, Branch, Merge & Stash' },
+  docker: { label: 'Docker', shortLabel: 'Docker', countHint: 'Run, Build, Exec, Compose & Dockerfile' },
+  linux: { label: 'Linux & Bash', shortLabel: 'Linux', countHint: 'Navigasi, File, grep, chmod & Pipe' },
 };
 
 export const REFERENCE_ITEMS: ReferenceItem[] = [
@@ -1362,4 +1398,6 @@ export const REFERENCE_ITEMS: ReferenceItem[] = [
     badge: 'modern',
   },
   ...REFERENCE_EXTRA_ITEMS,
+  ...REFERENCE_EXTRA_B,
+  ...REFERENCE_EXTRA_C,
 ];

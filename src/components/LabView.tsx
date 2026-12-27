@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
+  Bookmark,
   BookOpen,
   CalendarCheck,
   Compass,
@@ -24,6 +25,13 @@ import { SyntaxCompareTool } from './SyntaxCompareTool';
 import { BigOReferenceTool } from './BigOReferenceTool';
 import { ReferenceView } from './ReferenceView';
 import { LiveRunnerTool, type RunnerLang } from './LiveRunnerTool';
+import { SavedNotesView } from './SavedNotesView';
+
+export interface RunnerSeed {
+  lang: RunnerLang;
+  code: string;
+  nonce: number;
+}
 
 interface LabViewProps {
   tracks: Track[];
@@ -32,23 +40,37 @@ interface LabViewProps {
   onOpenTypingDrill: () => void;
   onOpenTimeAttack: () => void;
   onOpenPlacementTest: () => void;
+  externalRunnerSeed?: RunnerSeed | null;
 }
 
-type MainTab = 'latihan' | 'runner' | 'referensi' | 'devtools' | 'konsep';
+type MainTab = 'latihan' | 'runner' | 'referensi' | 'catatan' | 'devtools' | 'konsep';
 type LatihanTool = 'scramble' | 'daily' | 'algo' | 'sql';
 type KonsepTool = 'compare' | 'bigo';
 
-const REF_TO_RUNNER_LANG: Record<Exclude<RefLang, 'sql'>, RunnerLang> = {
+const REF_TO_RUNNER_LANG: Partial<Record<RefLang, RunnerLang>> = {
   html: 'html',
   css: 'css',
+  tailwind: 'html',
   js: 'javascript',
+  nodejs: 'javascript',
+  react: 'javascript',
+  nextjs: 'typescript',
+  typescript: 'typescript',
+  vue: 'html',
   python: 'python',
   php: 'php',
+  laravel: 'php',
   java: 'java',
+  c: 'c',
+  cpp: 'cpp',
+  csharp: 'csharp',
   go: 'go',
   rust: 'rust',
+  ruby: 'ruby',
   kotlin: 'kotlin',
   swift: 'swift',
+  dart: 'dart',
+  flutter: 'dart',
 };
 
 export function LabView({
@@ -58,15 +80,21 @@ export function LabView({
   onOpenTypingDrill,
   onOpenTimeAttack,
   onOpenPlacementTest,
+  externalRunnerSeed,
 }: LabViewProps) {
   const [mainTab, setMainTab] = useState<MainTab>('latihan');
   const [latihanTool, setLatihanTool] = useState<LatihanTool>('scramble');
   const [konsepTool, setKonsepTool] = useState<KonsepTool>('compare');
-  const [runnerSeed, setRunnerSeed] = useState<{
-    lang: RunnerLang;
-    code: string;
-    nonce: number;
-  } | null>(null);
+  const [runnerSeed, setRunnerSeed] = useState<RunnerSeed | null>(null);
+  const lastExternalNonce = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (externalRunnerSeed && externalRunnerSeed.nonce !== lastExternalNonce.current) {
+      lastExternalNonce.current = externalRunnerSeed.nonce;
+      setRunnerSeed(externalRunnerSeed);
+      setMainTab('runner');
+    }
+  }, [externalRunnerSeed]);
 
   const handleTryInRunner = (lang: RefLang, code: string) => {
     if (lang === 'sql') {
@@ -74,8 +102,9 @@ export function LabView({
       setLatihanTool('sql');
       return;
     }
+    const targetLang = REF_TO_RUNNER_LANG[lang] ?? 'javascript';
     setRunnerSeed({
-      lang: REF_TO_RUNNER_LANG[lang],
+      lang: targetLang,
       code,
       nonce: Date.now(),
     });
@@ -95,7 +124,7 @@ export function LabView({
             </h1>
           </div>
           <p className="mt-1 text-sm font-semibold text-[#64748B]">
-            Ruang praktik interaktif, Live Runner multi-bahasa, Ensiklopedia Reference, dan utilitas developer.
+            Ruang praktik interaktif, Live Runner multi-bahasa, Ensiklopedia Reference 28/28 track, dan Catatan Pribadi.
           </p>
         </div>
 
@@ -105,6 +134,7 @@ export function LabView({
               { id: 'latihan', label: 'Latihan', icon: Puzzle },
               { id: 'runner', label: 'Live Runner', icon: Terminal },
               { id: 'referensi', label: 'Ensiklopedia', icon: BookOpen },
+              { id: 'catatan', label: 'Catatan', icon: Bookmark },
               { id: 'devtools', label: 'Dev Tools', icon: Wrench },
               { id: 'konsep', label: 'Konsep', icon: ArrowLeftRight },
             ] as { id: MainTab; label: string; icon: typeof Puzzle }[]
@@ -231,6 +261,12 @@ export function LabView({
       {mainTab === 'referensi' && (
         <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
           <ReferenceView onTryInRunner={handleTryInRunner} />
+        </div>
+      )}
+
+      {mainTab === 'catatan' && (
+        <div className="rounded-3xl border border-[#E2E8F0] bg-white p-5">
+          <SavedNotesView />
         </div>
       )}
 

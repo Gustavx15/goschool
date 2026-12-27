@@ -19,17 +19,9 @@ const BADGE_STYLE: Record<RefBadge, { label: string; cls: string }> = {
 };
 
 const LANG_ORDER: RefLang[] = [
-  'html',
-  'css',
-  'js',
-  'python',
-  'sql',
-  'php',
-  'java',
-  'go',
-  'rust',
-  'kotlin',
-  'swift',
+  'html', 'css', 'js', 'python', 'sql', 'php', 'java', 'go', 'rust', 'kotlin', 'swift',
+  'c', 'cpp', 'csharp', 'typescript', 'react', 'nextjs', 'tailwind', 'vue', 'laravel',
+  'nodejs', 'dart', 'flutter', 'ruby', 'mongodb', 'git', 'docker', 'linux',
 ];
 
 export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
@@ -39,19 +31,7 @@ export function ReferenceView({ onTryInRunner }: ReferenceViewProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const langCounts = useMemo(() => {
-    const counts: Record<RefLang, number> = {
-      html: 0,
-      css: 0,
-      js: 0,
-      python: 0,
-      sql: 0,
-      php: 0,
-      java: 0,
-      go: 0,
-      rust: 0,
-      kotlin: 0,
-      swift: 0,
-    };
+    const counts = Object.fromEntries(LANG_ORDER.map((l) => [l, 0])) as Record<RefLang, number>;
     for (const item of REFERENCE_ITEMS) counts[item.lang] += 1;
     return counts;
   }, []);

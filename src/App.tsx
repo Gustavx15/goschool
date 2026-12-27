@@ -49,6 +49,8 @@ import { PlacementTestModal } from './components/PlacementTestModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { FeedbackModal } from './components/FeedbackModal';
+import type { RunnerSeed } from './components/LabView';
+import type { RunnerLang } from './components/LiveRunnerTool';
 const LabView = lazy(() => import('./components/LabView'));
 import { ToastContainer } from './components/ToastContainer';
 import { fetchCloudProgress, pushCloudProgress, supabase } from './lib/supabase';
@@ -126,8 +128,24 @@ export function App() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [certTrack, setCertTrack] = useState<Track | null>(null);
+  const [runnerSeed, setRunnerSeed] = useState<RunnerSeed | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastCounter = useRef(0);
+
+  useEffect(() => {
+    const onOpenRunner = (e: Event) => {
+      const detail = (e as CustomEvent<{ lang?: string; code?: string }>).detail;
+      if (!detail || typeof detail.code !== 'string') return;
+      setRunnerSeed({
+        lang: (detail.lang || 'javascript') as RunnerLang,
+        code: detail.code,
+        nonce: Date.now(),
+      });
+      setTab('lab');
+    };
+    window.addEventListener('goschool:open-runner', onOpenRunner);
+    return () => window.removeEventListener('goschool:open-runner', onOpenRunner);
+  }, []);
 
   // Guard: prevents saving empty initial state over real cloud progress before fetch completes
   const cloudLoadedRef = useRef(false);
@@ -894,6 +912,7 @@ export function App() {
             onOpenTypingDrill={() => setTypingOpen(true)}
             onOpenTimeAttack={() => setTimeAttackOpen(true)}
             onOpenPlacementTest={() => setPlacementOpen(true)}
+            externalRunnerSeed={runnerSeed}
           />
         </Suspense>
       ) : tab === 'cheatsheet' ? (
