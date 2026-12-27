@@ -22,6 +22,7 @@ import { W3_DEPTH_WEB_A } from './w3DepthWebA';
 import { W3_DEPTH_BACKEND_B } from './w3DepthBackendB';
 import { W3_DEPTH_FRONTEND_C } from './w3DepthFrontendC';
 import { W3_DEPTH_SYSTEMS_D } from './w3DepthSystemsD';
+import { W3_DEPTH_MODERN_E } from './w3DepthModernE';
 import { enrichTrackCurriculum } from './enrichCurriculum';
 
 const LEVEL_ORDER: Record<DifficultyLevel, number> = {
@@ -36,6 +37,7 @@ const W3_DEPTH_CARDS: Record<string, typeof W3_DEPTH_WEB_A[string]> = {
   ...W3_DEPTH_BACKEND_B,
   ...W3_DEPTH_FRONTEND_C,
   ...W3_DEPTH_SYSTEMS_D,
+  ...W3_DEPTH_MODERN_E,
 };
 
 const BASE_TRACKS: Track[] = [
