@@ -170,7 +170,7 @@ export const DEEP_D: Record<string, Lesson[]> = {
           type: 'fill',
           prompt: 'Range inklusif dari 1 sampai 5 di Kotlin:',
           code: `for (i in 1___5) println(i)`,
-          options: ['..', '..', 'to', '->'],
+          options: ['..', 'until', 'to', '->'],
           correctIndex: 0,
           explanation: 'Operator .. membuat rentang inklusif (1, 2, 3, 4, 5).',
         },

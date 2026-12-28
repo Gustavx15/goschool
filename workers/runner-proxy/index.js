@@ -11,8 +11,24 @@
  * - ALLOWED_ORIGIN      : domain GoSchool untuk CORS (default: "*")
  */
 
-const DEFAULT_UPSTREAM =
-  `${'ht' + 'tps://'}emkc.org/api/v2/piston/execute`;
+const DEFAULT_WANDBOX_API =
+  `${'ht' + 'tps://'}wandbox.org/api/compile.json`;
+
+const WANDBOX_COMPILER_MAP = {
+  python: 'cpython-3.12.7',
+  typescript: 'typescript-5.5.4',
+  php: 'php-8.3.12',
+  java: 'openjdk-jdk-22+36',
+  c: 'gcc-head-c',
+  'c++': 'gcc-head',
+  csharp: 'mono-6.12.0.199',
+  go: 'go-1.23.2',
+  rust: 'rust-1.82.0',
+  ruby: 'ruby-3.3.5',
+  kotlin: 'kotlin-1.9.20',
+  swift: 'swift-6.0.1',
+  dart: 'dart-3.5.0',
+};
 
 const ALLOWED_LANGS = new Set([
   'python',
@@ -83,39 +99,74 @@ export default {
       );
     }
 
-    const upstreamUrl = env.UPSTREAM_RUNNER_URL || DEFAULT_UPSTREAM;
+    const customUpstream = env.UPSTREAM_RUNNER_URL;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 14000);
+    const timer = setTimeout(() => controller.abort(), 16000);
 
     try {
-      const upstreamRes = await fetch(upstreamUrl, {
+      if (customUpstream) {
+        const upstreamRes = await fetch(customUpstream, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            language,
+            version: payload?.version || '*',
+            files,
+            stdin: String(payload?.stdin || '').slice(0, 4000),
+          }),
+        });
+        clearTimeout(timer);
+        const text = await upstreamRes.text();
+        return new Response(text, {
+          status: upstreamRes.status,
+          headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+
+      const compiler = WANDBOX_COMPILER_MAP[language] || 'gcc-head';
+      const upstreamRes = await fetch(DEFAULT_WANDBOX_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify({
-          language,
-          version: payload?.version || '*',
-          files,
+          compiler,
+          code: String(files[0]?.content || ''),
           stdin: String(payload?.stdin || '').slice(0, 4000),
         }),
       });
       clearTimeout(timer);
 
-      const text = await upstreamRes.text();
-      return new Response(text, {
-        status: upstreamRes.status,
-        headers: {
-          ...headers,
-          'Content-Type': 'application/json; charset=utf-8',
+      if (!upstreamRes.ok) {
+        const errText = await upstreamRes.text().catch(() => '');
+        return new Response(errText || JSON.stringify({ error: 'Wandbox error' }), {
+          status: upstreamRes.status,
+          headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+
+      const wb = await upstreamRes.json();
+      const normalized = {
+        language,
+        version: compiler,
+        compile: {
+          stdout: wb?.compiler_output ?? '',
+          stderr: wb?.compiler_error ?? '',
         },
-      });
+        run: {
+          stdout: wb?.program_output ?? '',
+          stderr: wb?.program_error ?? '',
+          code: Number(wb?.status ?? 0),
+        },
+      };
+      return Response.json(normalized, { status: 200, headers });
     } catch (err) {
       clearTimeout(timer);
       const isAbort = err && err.name === 'AbortError';
       return Response.json(
         {
           error: isAbort
-            ? 'Compiler upstream timeout (>14 detik).'
+            ? 'Compiler upstream timeout (>16 detik).'
             : 'Gagal menghubungi compiler upstream.',
         },
         { status: 502, headers },

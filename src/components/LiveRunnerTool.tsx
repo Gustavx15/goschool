@@ -86,7 +86,7 @@ sapaan.forEach((baris) => console.log(baris));`,
   {
     id: 'python',
     label: 'Python',
-    mode: 'remote',
+    mode: 'local',
     pistonLang: 'python',
     fileName: 'main.py',
     starter: `nama = "Dina"
@@ -246,9 +246,126 @@ print("Halo Swift, \\(nama)!")`,
   },
 ];
 
-const DEFAULT_API_URL =
-  import.meta.env.VITE_RUNNER_API_URL ||
-  `${'ht' + 'tps://'}emkc.org/api/v2/piston/execute`;
+const CUSTOM_API_URL: string = import.meta.env.VITE_RUNNER_API_URL || '';
+const WANDBOX_BASE = `${'ht' + 'tps://'}wandbox.org/api`;
+const PYODIDE_BASE = `${'ht' + 'tps://'}cdn.jsdelivr.net/pyodide/v0.26.4/full/`;
+
+const WANDBOX_FALLBACK_COMPILERS: Partial<Record<RunnerLang, string[]>> = {
+  typescript: ['typescript-5.5.4', 'typescript-5.0.4', 'typescript-head'],
+  php: ['php-8.3.12', 'php-8.2.0', 'php-head'],
+  java: ['openjdk-jdk-22+36', 'openjdk-jdk-21+35', 'openjdk-head'],
+  c: ['gcc-head-c', 'clang-head-c'],
+  cpp: ['gcc-head', 'clang-head'],
+  csharp: ['mono-6.12.0.199', 'mono-head'],
+  go: ['go-1.23.2', 'go-1.22.0', 'go-head'],
+  rust: ['rust-1.82.0', 'rust-1.78.0', 'rust-head'],
+  ruby: ['ruby-3.3.5', 'ruby-3.2.0', 'ruby-head'],
+  kotlin: ['kotlin-1.9.20', 'kotlin-head'],
+  swift: ['swift-6.0.1', 'swift-5.10.1', 'swift-head'],
+  dart: ['dart-3.5.0', 'dart-head'],
+};
+
+const WANDBOX_LANG_KEYWORDS: Partial<Record<RunnerLang, string[]>> = {
+  typescript: ['typescript'],
+  php: ['php'],
+  java: ['openjdk'],
+  c: ['gcc-head-c', 'clang-head-c', 'gcc'],
+  cpp: ['gcc-head', 'clang-head', 'g++', 'gcc'],
+  csharp: ['mono'],
+  go: ['go-'],
+  rust: ['rust-'],
+  ruby: ['ruby-'],
+  kotlin: ['kotlin'],
+  swift: ['swift-'],
+  dart: ['dart-'],
+};
+
+interface PyodideRuntime {
+  runPythonAsync: (code: string) => Promise<unknown>;
+  setStdout: (opts: { batched: (line: string) => void }) => void;
+  setStderr: (opts: { batched: (line: string) => void }) => void;
+  setStdin?: (opts: { stdin: () => string | undefined }) => void;
+}
+
+declare global {
+  interface Window {
+    loadPyodide?: (opts: { indexURL: string }) => Promise<PyodideRuntime>;
+    __goschoolPyodide?: Promise<PyodideRuntime>;
+  }
+}
+
+let cachedWandboxCompilers: Array<{ name: string; language?: string }> | null = null;
+
+async function resolveWandboxCompiler(lang: RunnerLang): Promise<string | null> {
+  const keywords = WANDBOX_LANG_KEYWORDS[lang] ?? [];
+  try {
+    if (!cachedWandboxCompilers) {
+      const res = await fetch(`${WANDBOX_BASE}/list.json`);
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list)) cachedWandboxCompilers = list;
+      }
+    }
+    if (cachedWandboxCompilers && cachedWandboxCompilers.length > 0) {
+      for (const kw of keywords) {
+        const exact = cachedWandboxCompilers.find(
+          (c) => c.name.toLowerCase() === kw,
+        );
+        if (exact) return exact.name;
+      }
+      const match = cachedWandboxCompilers.find((c) => {
+        const n = c.name.toLowerCase();
+        const l = (c.language ?? '').toLowerCase();
+        if (lang === 'c') return (l === 'c' || n.endsWith('-c')) && n.includes('gcc');
+        if (lang === 'cpp') return (l === 'c++' || n.includes('gcc-head')) && !n.endsWith('-c');
+        return keywords.some((kw) => n.startsWith(kw) || l.includes(kw.replace('-', '')));
+      });
+      if (match) return match.name;
+    }
+  } catch {
+    // Gunakan daftar fallback statis jika /list.json gagal diakses
+  }
+  return WANDBOX_FALLBACK_COMPILERS[lang]?.[0] ?? null;
+}
+
+function getPyodide(): Promise<PyodideRuntime> {
+  if (window.__goschoolPyodide) return window.__goschoolPyodide;
+  window.__goschoolPyodide = new Promise<PyodideRuntime>((resolve, reject) => {
+    const startInit = () => {
+      if (!window.loadPyodide) {
+        reject(new Error('Pyodide gagal diinisialisasi di browser.'));
+        return;
+      }
+      window
+        .loadPyodide({ indexURL: PYODIDE_BASE })
+        .then(resolve)
+        .catch(reject);
+    };
+    if (window.loadPyodide) {
+      startInit();
+      return;
+    }
+    const existing = document.querySelector('script[data-pyodide="true"]');
+    if (existing) {
+      existing.addEventListener('load', startInit, { once: true });
+      existing.addEventListener('error', () => reject(new Error('Gagal memuat Pyodide CDN.')), {
+        once: true,
+      });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = `${PYODIDE_BASE}pyodide.js`;
+    script.async = true;
+    script.dataset.pyodide = 'true';
+    script.onload = startInit;
+    script.onerror = () => reject(new Error('Gagal memuat Python WASM (Pyodide) dari CDN.'));
+    document.head.appendChild(script);
+  });
+  window.__goschoolPyodide.catch(() => {
+    delete window.__goschoolPyodide;
+  });
+  return window.__goschoolPyodide;
+}
 
 interface LiveRunnerToolProps {
   initialLang?: RunnerLang;
@@ -303,7 +420,6 @@ export function LiveRunnerTool({
     [lang],
   );
 
-  // Handoff dari tombol "Coba di Runner" di Ensiklopedia Reference
   useEffect(() => {
     if (initialNonce !== undefined && initialNonce !== lastNonceRef.current) {
       lastNonceRef.current = initialNonce;
@@ -333,6 +449,7 @@ export function LiveRunnerTool({
       info: (...args: unknown[]) => logs.push(args.map(formatValue).join(' ')),
       warn: (...args: unknown[]) => logs.push(`[WARN] ${args.map(formatValue).join(' ')}`),
       error: (...args: unknown[]) => logs.push(`[ERROR] ${args.map(formatValue).join(' ')}`),
+      table: (data: unknown) => logs.push(formatValue(data)),
     };
 
     try {
@@ -352,6 +469,47 @@ export function LiveRunnerTool({
       elapsedMs,
       engineLabel: 'Browser Lokal (JS Engine)',
     });
+  };
+
+  const runLocalPython = async () => {
+    setRunning(true);
+    const start = performance.now();
+    const logs: string[] = [];
+    const errs: string[] = [];
+    try {
+      const py = await getPyodide();
+      const stdinLines = stdin.split('\n');
+      let stdinIdx = 0;
+      py.setStdout({ batched: (line) => logs.push(line) });
+      py.setStderr({ batched: (line) => errs.push(line) });
+      if (py.setStdin) {
+        py.setStdin({
+          stdin: () => (stdinIdx < stdinLines.length ? stdinLines[stdinIdx++] : undefined),
+        });
+      }
+      const res = await py.runPythonAsync(code);
+      if (res !== undefined && res !== null && logs.length === 0) {
+        logs.push(String(res));
+      }
+      setOutput({
+        logs: logs.length > 0 ? logs : errs.length === 0 ? ['(Program selesai tanpa output)'] : [],
+        stderr: errs.join('\n'),
+        status: errs.length > 0 ? 'error' : 'ok',
+        elapsedMs: Math.round(performance.now() - start),
+        engineLabel: 'Browser Lokal (Python WASM / Pyodide)',
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setOutput({
+        logs,
+        stderr: message,
+        status: 'error',
+        elapsedMs: Math.round(performance.now() - start),
+        engineLabel: 'Browser Lokal (Python WASM / Pyodide)',
+      });
+    } finally {
+      setRunning(false);
+    }
   };
 
   const runLocalWeb = (isCssOnly: boolean) => {
@@ -376,69 +534,117 @@ export function LiveRunnerTool({
     });
   };
 
+  const runCustomPiston = async (url: string): Promise<boolean> => {
+    const start = performance.now();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        language: config.pistonLang,
+        version: '*',
+        files: [{ name: config.fileName, content: code }],
+        stdin,
+      }),
+    });
+    clearTimeout(timeout);
+    if (!res.ok) return false;
+    const data = await res.json();
+    const compileOut = data?.compile?.stdout ?? '';
+    const compileErr = data?.compile?.stderr ?? '';
+    const runOut = data?.run?.stdout ?? '';
+    const runErr = data?.run?.stderr ?? '';
+    const combinedOut = [compileOut, runOut].filter(Boolean).join('\n').trim();
+    const combinedErr = [compileErr, runErr].filter(Boolean).join('\n').trim();
+    const exitCode = data?.run?.code ?? 0;
+
+    setOutput({
+      logs: combinedOut ? combinedOut.split('\n') : combinedErr ? [] : ['(Program selesai tanpa output)'],
+      stderr: combinedErr,
+      status: exitCode === 0 && !compileErr ? 'ok' : 'error',
+      elapsedMs: Math.round(performance.now() - start),
+      engineLabel: `Custom Runner (${data?.language ?? config.pistonLang} ${data?.version ?? ''})`,
+    });
+    return true;
+  };
+
+  const runWandbox = async () => {
+    const start = performance.now();
+    const compiler = await resolveWandboxCompiler(lang);
+    if (!compiler) {
+      setOutput({
+        logs: [],
+        stderr: `Compiler publik untuk ${config.label} sedang tidak tersedia. Kamu bisa memasang VITE_RUNNER_API_URL sendiri (misalnya Cloudflare Worker proxy atau self-hosted Piston/Judge0).`,
+        status: 'error',
+        elapsedMs: Math.round(performance.now() - start),
+        engineLabel: 'Wandbox Compiler API',
+      });
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 18000);
+    const res = await fetch(`${WANDBOX_BASE}/compile.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        compiler,
+        code,
+        stdin,
+      }),
+    });
+    clearTimeout(timeout);
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      setOutput({
+        logs: [],
+        stderr: `Server compiler Wandbox menolak permintaan (HTTP ${res.status}). ${
+          text ? text.slice(0, 200) : 'Coba beberapa saat lagi.'
+        }`,
+        status: 'error',
+        elapsedMs: Math.round(performance.now() - start),
+        engineLabel: `Wandbox (${compiler})`,
+      });
+      return;
+    }
+
+    const data = await res.json();
+    const outText = [data?.compiler_output, data?.program_output].filter(Boolean).join('\n').trim();
+    const errText = [data?.compiler_error, data?.program_error].filter(Boolean).join('\n').trim();
+    const exitCode = Number(data?.status ?? 0);
+
+    setOutput({
+      logs: outText ? outText.split('\n') : errText ? [] : ['(Program selesai tanpa output)'],
+      stderr: errText,
+      status: exitCode === 0 && !data?.compiler_error ? 'ok' : 'error',
+      elapsedMs: Math.round(performance.now() - start),
+      engineLabel: `Wandbox (${compiler})`,
+    });
+  };
+
   const runRemote = async () => {
     setRunning(true);
     const start = performance.now();
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-      const res = await fetch(DEFAULT_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          language: config.pistonLang,
-          version: '*',
-          files: [{ name: config.fileName, content: code }],
-          stdin,
-        }),
-      });
-      clearTimeout(timeout);
-
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        setOutput({
-          logs: [],
-          stderr: `Server compiler menolak permintaan (HTTP ${res.status}). ${
-            text ? text.slice(0, 200) : 'Mungkin sedang terkena rate-limit publik.'
-          }`,
-          status: 'error',
-          elapsedMs: Math.round(performance.now() - start),
-          engineLabel: 'Remote Compiler API',
-        });
-        return;
+      if (CUSTOM_API_URL) {
+        const ok = await runCustomPiston(CUSTOM_API_URL);
+        if (ok) return;
       }
-
-      const data = await res.json();
-      const compileOut = data?.compile?.stdout ?? '';
-      const compileErr = data?.compile?.stderr ?? '';
-      const runOut = data?.run?.stdout ?? '';
-      const runErr = data?.run?.stderr ?? '';
-      const combinedOut = [compileOut, runOut].filter(Boolean).join('\n').trim();
-      const combinedErr = [compileErr, runErr].filter(Boolean).join('\n').trim();
-      const exitCode = data?.run?.code ?? 0;
-
-      setOutput({
-        logs: combinedOut
-          ? combinedOut.split('\n')
-          : combinedErr
-            ? []
-            : ['(Program selesai tanpa output)'],
-        stderr: combinedErr,
-        status: exitCode === 0 && !compileErr ? 'ok' : 'error',
-        elapsedMs: Math.round(performance.now() - start),
-        engineLabel: `Remote Compiler (${data?.language ?? config.pistonLang} ${data?.version ?? ''})`,
-      });
+      await runWandbox();
     } catch (err) {
       const isAbort = err instanceof Error && err.name === 'AbortError';
       setOutput({
         logs: [],
         stderr: isAbort
-          ? 'Waktu tunggu habis (>15 detik). Periksa koneksi atau coba lagi.'
-          : 'Tidak dapat terhubung ke server compiler publik (CORS/offline/rate-limit). Kamu tetap bisa menjalankan HTML, CSS, dan JavaScript secara instan di browser, atau memasang proxy backend sendiri lewat env VITE_RUNNER_API_URL.',
+          ? 'Waktu tunggu habis (>18 detik). Periksa koneksi atau coba lagi.'
+          : 'Gagal terhubung ke server compiler publik (CORS/offline/rate-limit). HTML, CSS, JavaScript, dan Python tetap jalan langsung di browser!',
         status: 'error',
         elapsedMs: Math.round(performance.now() - start),
-        engineLabel: 'Remote Compiler API',
+        engineLabel: CUSTOM_API_URL ? 'Custom Runner API' : 'Wandbox Compiler API',
       });
     } finally {
       setRunning(false);
@@ -448,6 +654,7 @@ export function LiveRunnerTool({
   const handleRun = () => {
     if (running) return;
     if (lang === 'javascript') return runLocalJs();
+    if (lang === 'python') return void runLocalPython();
     if (lang === 'html') return runLocalWeb(false);
     if (lang === 'css') return runLocalWeb(true);
     void runRemote();
@@ -477,7 +684,7 @@ export function LiveRunnerTool({
             </h2>
           </div>
           <p className="mt-0.5 text-xs font-medium text-[#64748B]">
-            HTML, CSS &amp; JavaScript jalan instan di browser. 13 bahasa backend/sistem dikirim ke server compiler (Piston API / custom proxy).
+            HTML, CSS, JavaScript &amp; Python (WASM Pyodide) jalan langsung di browser tanpa API key. 12 bahasa lainnya memakai Wandbox API atau proxy VITE_RUNNER_API_URL.
           </p>
         </div>
 
@@ -646,7 +853,7 @@ export function LiveRunnerTool({
 
           {!isLocal && (
             <div className="rounded-xl border border-sky-100 bg-sky-50/70 p-2.5 text-[11px] leading-relaxed text-sky-900">
-              <b>Catatan Server Compiler:</b> Eksekusi bahasa backend/sistem memakai API publik Piston secara default. Untuk traffic ramai tanpa rate-limit, arahkan env <code className="rounded bg-white px-1">VITE_RUNNER_API_URL</code> ke endpoint proxy backend / Cloudflare Worker milikmu.
+              <b>Catatan Server Compiler:</b> Eksekusi bahasa backend/sistem memakai API publik Wandbox secara default (sedangkan Python, JavaScript, dan HTML/CSS berjalan langsung di browser). Untuk traffic ramai tanpa rate-limit, arahkan env <code className="rounded bg-white px-1">VITE_RUNNER_API_URL</code> ke endpoint proxy backend / Cloudflare Worker milikmu.
             </div>
           )}
         </div>

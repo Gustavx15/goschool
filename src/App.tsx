@@ -736,7 +736,14 @@ export function App() {
       return;
     }
 
-    const pool = activeTrack.lessons.flatMap((l) => l.questions);
+    const rawPool = activeTrack.lessons.flatMap((l) => l.questions);
+    const seenBossPrompts = new Set<string>();
+    const pool = rawPool.filter((q) => {
+      const key = q.prompt.trim().toLowerCase();
+      if (seenBossPrompts.has(key)) return false;
+      seenBossPrompts.add(key);
+      return true;
+    });
     const shuffled = shuffleArray(pool).slice(0, BOSS_QUIZ_COUNT);
     if (shuffled.length === 0) return;
     const bossLesson: Lesson = {

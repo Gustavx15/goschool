@@ -1,5 +1,4 @@
-import { CHEATSHEETS } from './cheatsheets';
-import { MINI_PROJECTS } from './projects';
+import { REAL_QUIZ_BANK } from './realQuizBank';
 import type { Lesson, LessonCard, QuizQuestion, Track } from './types';
 
 export const TARGET_QUESTIONS_PER_LESSON = 30;
@@ -431,11 +430,6 @@ function makeShuffledMcq(
   };
 }
 
-function shortText(s: string, maxLen = 78): string {
-  const clean = s.replace(/\s+/g, ' ').trim();
-  return clean.length <= maxLen ? clean : `${clean.slice(0, maxLen - 1).trim()}…`;
-}
-
 export function enrichTrackCurriculum(track: Track): Track {
   const guide = TRACK_DEEP_GUIDES[track.id] ?? {
     ecosystem: `${track.name} dipakai secara luas untuk membangun aplikasi modern yang terstruktur dan mudah dirawat.`,
@@ -452,13 +446,7 @@ export function enrichTrackCurriculum(track: Track): Track {
     ],
   };
 
-  const csItems = CHEATSHEETS.find((c) => c.trackId === track.id)?.items ?? [];
-  const otherCsItems = CHEATSHEETS.filter((c) => c.trackId !== track.id).flatMap((c) => c.items);
-  const project = MINI_PROJECTS.find((p) => p.trackId === track.id);
-  const otherTrackNames = ['Python', 'JavaScript', 'SQL', 'Rust', 'Docker', 'Go', 'CSS', 'Git'].filter(
-    (n) => n !== track.name,
-  );
-  const allLessonTitles = track.lessons.map((l) => l.title);
+  const realBank = REAL_QUIZ_BANK[track.id] ?? [];
 
   const enrichedLessons: Lesson[] = track.lessons.map((lesson, lessonIdx) => {
     // 1. Add deep reference cards to make every track comprehensive
@@ -487,338 +475,43 @@ export function enrichTrackCurriculum(track: Track): Track {
 
     const cards = [...lesson.cards, ...extraCards];
 
-    // 2. Preserve all existing curated questions first, then expand deterministically to 30
+    // 2. Preserve all curated programming questions first, then fill up to 30
+    // strictly using genuine technical language questions from REAL_QUIZ_BANK.
+    // Zero meta-material questions (no module level / certificate / summary fillers).
     const seenIds = new Set<string>();
     const seenPrompts = new Set<string>();
     const questions: QuizQuestion[] = [];
 
     for (const q of lesson.questions) {
-      if (!seenIds.has(q.id)) {
+      const pKey = q.prompt.trim().toLowerCase();
+      if (!seenIds.has(q.id) && !seenPrompts.has(pKey)) {
         seenIds.add(q.id);
-        seenPrompts.add(q.prompt.trim().toLowerCase());
+        seenPrompts.add(pKey);
         questions.push(q);
       }
     }
 
-    const pushCandidate = (q: QuizQuestion) => {
-      if (questions.length >= TARGET_QUESTIONS_PER_LESSON) return;
-      const pKey = q.prompt.trim().toLowerCase();
-      if (seenIds.has(q.id) || seenPrompts.has(pKey)) return;
-      seenIds.add(q.id);
-      seenPrompts.add(pKey);
-      questions.push(q);
-    };
-
-    const nextId = () => `${lesson.id}-x${questions.length + 1}`;
-    const otherLessonTitles = allLessonTitles.filter((t) => t !== lesson.title);
-
-    // 2a. Questions derived directly from this lesson's own cards
-    lesson.cards.forEach((card, ci) => {
-      const siblingCardTitles = lesson.cards
-        .filter((_, idx) => idx !== ci)
-        .map((c) => shortText(c.title, 65));
-
-      pushCandidate(
-        makeShuffledMcq(
-          nextId(),
-          'mcq',
-          `Pada modul "${lesson.title}", konsep mana yang menjelaskan ringkasan berikut: "${shortText(card.body, 95)}"?`,
-          shortText(card.title, 65),
-          [...siblingCardTitles, ...otherLessonTitles.slice(0, 3)],
-          `Bagian "${card.title}" pada ${track.name} membahas: ${shortText(card.body, 110)}`,
-        ),
-      );
-
-      if (card.tip) {
-        const otherTips = track.lessons
-          .flatMap((l) => l.cards)
-          .filter((c) => c.tip && c.tip !== card.tip)
-          .map((c) => shortText(c.tip as string, 74));
-        pushCandidate(
+    // Rotate the language bank deterministically by lesson index so every module
+    // gets a distinct ordering/subset of real programming questions.
+    if (realBank.length > 0 && questions.length < TARGET_QUESTIONS_PER_LESSON) {
+      const offset = (lessonIdx * 7) % realBank.length;
+      for (let i = 0; i < realBank.length && questions.length < TARGET_QUESTIONS_PER_LESSON; i++) {
+        const bankIdx = (offset + i) % realBank.length;
+        const [prompt, answer, wrongs, explanation, code] = realBank[bankIdx];
+        const pKey = prompt.trim().toLowerCase();
+        if (seenPrompts.has(pKey)) continue;
+        const id = `${lesson.id}-rq${bankIdx + 1}`;
+        seenIds.add(id);
+        seenPrompts.add(pKey);
+        questions.push(
           makeShuffledMcq(
-            nextId(),
-            'mcq',
-            `Manakah saran praktik terbaik yang tepat terkait "${card.title}" di ${track.name}?`,
-            shortText(card.tip, 74),
-            otherTips.slice(ci % Math.max(1, otherTips.length), (ci % Math.max(1, otherTips.length)) + 3).length >= 3
-              ? otherTips.slice(ci % Math.max(1, otherTips.length), (ci % Math.max(1, otherTips.length)) + 3)
-              : [
-                  `Selalu hindari dokumentasi dan pengujian pada ${track.name}`,
-                  'Biarkan error runtime tanpa penanganan apa pun',
-                  'Duplikasi kode yang sama di seluruh file proyek',
-                ],
-            card.tip,
-          ),
-        );
-      }
-
-      if (card.code) {
-        const firstLine = card.code
-          .split('\n')
-          .map((l) => l.trim())
-          .find((l) => l.length > 0 && !l.startsWith('//') && !l.startsWith('#'));
-        if (firstLine) {
-          const otherCodes = track.lessons
-            .flatMap((l) => l.cards)
-            .filter((c) => c.code && c.code !== card.code)
-            .map((c) =>
-              (c.code as string)
-                .split('\n')
-                .map((x) => x.trim())
-                .find((x) => x.length > 0 && !x.startsWith('//') && !x.startsWith('#')),
-            )
-            .filter((x): x is string => Boolean(x) && x !== firstLine)
-            .map((x) => shortText(x, 60));
-
-          pushCandidate(
-            makeShuffledMcq(
-              nextId(),
-              'output',
-              `Cuplikan kode ${track.name} di bawah paling tepat berkaitan dengan topik apa?`,
-              shortText(card.title, 65),
-              [...siblingCardTitles, ...otherLessonTitles.slice(0, 3)],
-              `Contoh kode tersebut digunakan untuk mendemonstrasikan "${card.title}".`,
-              card.code,
-            ),
-          );
-
-          if (otherCodes.length >= 2) {
-            pushCandidate(
-              makeShuffledMcq(
-                nextId(),
-                'fill',
-                `Baris sintaks awal mana yang sesuai dengan contoh "${card.title}" pada ${track.name}?`,
-                shortText(firstLine, 60),
-                otherCodes.slice(0, 3),
-                `Sintaks "${shortText(firstLine, 60)}" muncul langsung pada contoh "${card.title}".`,
-              ),
-            );
-          }
-        }
-      }
-    });
-
-    // 2b. Questions derived from this track's official cheatsheet items
-    csItems.forEach((item, ci) => {
-      const otherDescs = csItems
-        .filter((_, idx) => idx !== ci)
-        .map((x) => shortText(x.desc, 72));
-      const otherSyntax = [
-        ...csItems.filter((_, idx) => idx !== ci).map((x) => shortText(x.syntax, 56)),
-        ...otherCsItems.slice(ci, ci + 3).map((x) => shortText(x.syntax, 56)),
-      ];
-
-      pushCandidate(
-        makeShuffledMcq(
-          nextId(),
-          'mcq',
-          `Dalam ${track.name} (konteks "${lesson.title}"), apa kegunaan sintaks berikut?`,
-          shortText(item.desc, 72),
-          otherDescs.slice(0, 3),
-          `${item.syntax} digunakan untuk: ${item.desc}`,
-          item.syntax,
-        ),
-      );
-
-      pushCandidate(
-        makeShuffledMcq(
-          nextId(),
-          'fill',
-          `Sintaks ${track.name} mana yang tepat untuk: "${shortText(item.desc, 80)}"?`,
-          shortText(item.syntax, 56),
-          otherSyntax.slice(0, 3),
-          `Gunakan sintaks ${item.syntax} di ${track.name}.`,
-        ),
-      );
-    });
-
-    // 2c. Questions derived from track deep guide (ecosystem, best practices, pitfalls, production)
-    pushCandidate(
-      makeShuffledMcq(
-        nextId(),
-        'mcq',
-        `Manakah praktik terbaik yang disarankan saat menulis kode ${track.name} pada modul "${lesson.title}"?`,
-        shortText(guide.bestPractice, 86),
-        [
-          `Mengabaikan aturan gaya dan tipe data pada ${track.name}`,
-          'Menyalin kredensial rahasia langsung ke kode sumber publik',
-          'Menghapus seluruh penanganan error agar file lebih pendek',
-        ],
-        guide.bestPractice,
-      ),
-    );
-
-    pushCandidate(
-      makeShuffledMcq(
-        nextId(),
-        'mcq',
-        `Apa jebakan umum (pitfall) yang harus diwaspadai developer ${track.name}?`,
-        shortText(guide.pitfall, 86),
-        [
-          'Menggunakan version control Git untuk menyimpan perubahan',
-          'Menulis unit test otomatis sebelum merilis ke produksi',
-          'Memecah fungsi besar menjadi modul kecil yang jelas',
-        ],
-        `Pitfall: ${guide.pitfall} Solusi: ${guide.pitfallFix}`,
-      ),
-    );
-
-    pushCandidate(
-      makeShuffledMcq(
-        nextId(),
-        'mcq',
-        `Bagaimana cara tepat mengatasi jebakan umum di ${track.name} pada konteks "${lesson.title}"?`,
-        shortText(guide.pitfallFix, 86),
-        [
-          'Membiarkan bug tersebut muncul di pengguna produksi',
-          'Menghapus seluruh log error agar tidak terlihat',
-          'Menonaktifkan linter dan compiler warning selamanya',
-        ],
-        guide.pitfallFix,
-      ),
-    );
-
-    pushCandidate(
-      makeShuffledMcq(
-        nextId(),
-        'mcq',
-        `Manakah kesiapan produksi (production readiness) yang direkomendasikan untuk proyek ${track.name}?`,
-        shortText(guide.production, 86),
-        [
-          'Langsung upload kode tanpa build atau uji lokal',
-          'Menyimpan password database dalam teks biasa di frontend',
-          'Mematikan seluruh sistem monitoring dan backup data',
-        ],
-        guide.production,
-      ),
-    );
-
-    pushCandidate(
-      makeShuffledMcq(
-        nextId(),
-        'mcq',
-        `Bidang penggunaan utama yang paling identik dengan ekosistem ${track.name} adalah...`,
-        shortText(guide.ecosystem, 88),
-        [
-          'Hanya digunakan untuk mengedit gambar bitmap secara manual',
-          'Hanya berfungsi sebagai pengganti spreadsheet offline tanpa kode',
-          'Tidak mendukung pengelolaan proyek modern sama sekali',
-        ],
-        guide.ecosystem,
-      ),
-    );
-
-    // 2d. Questions derived from this track's mini-project
-    if (project) {
-      pushCandidate(
-        makeShuffledMcq(
-          nextId(),
-          'mcq',
-          `Pada proyek mini ${track.name} "${project.title}", apa tujuan utamanya?`,
-          shortText(project.goal, 82),
-          [
-            'Menghapus seluruh file kode sumber tanpa hasil aplikasi',
-            'Membuat teks acak tanpa struktur atau fungsi',
-            'Menghindari penerapan konsep dasar bahasa pemrograman',
-          ],
-          `Proyek mini "${project.title}" bertujuan: ${project.goal}`,
-        ),
-      );
-      project.steps.forEach((step, si) => {
-        pushCandidate(
-          makeShuffledMcq(
-            nextId(),
-            'mcq',
-            `Salah satu langkah valid (tahap ${si + 1}) pada proyek mini "${project.title}" di ${track.name} adalah...`,
-            shortText(step, 80),
-            [
-              'Menghapus semua dependensi sebelum memulai',
-              'Mengubah ekstensi file secara acak tanpa isi',
-              'Melewati seluruh proses verifikasi hasil',
-            ],
-            `Langkah ${si + 1} proyek "${project.title}": ${step}`,
-          ),
-        );
-      });
-    }
-
-    // 2e. Guaranteed fill up to EXACTLY 30 unique questions per lesson using track metadata & cross-lesson checks
-    guide.keywords.forEach((kw, ki) => {
-      pushCandidate(
-        makeShuffledMcq(
-          nextId(),
-          'mcq',
-          `Manakah istilah atau praktik kunci yang lekat dengan jalur ${track.name} (bagian "${lesson.title}", cek #${ki + 1})?`,
-          kw,
-          [
-            'skip-all-tests',
-            'ignore-all-errors',
-            'disable-security',
-          ],
-          `"${kw}" adalah bagian dari konsep penting di jalur ${track.name}.`,
-        ),
-      );
-    });
-
-    // Cross-module ordering & level questions to fill any remaining slots cleanly
-    let fillerIdx = 0;
-    while (questions.length < TARGET_QUESTIONS_PER_LESSON) {
-      fillerIdx++;
-      const mod = track.lessons[(lessonIdx + fillerIdx) % track.lessons.length];
-      if (fillerIdx % 3 === 1) {
-        pushCandidate(
-          makeShuffledMcq(
-            nextId(),
-            'mcq',
-            `Modul "${lesson.title}" pada jalur ${track.name} termasuk dalam tingkat kesulitan apa?`,
-            lesson.level,
-            ['Pemula', 'Menengah', 'Mahir', 'Eksperimental'].filter((x) => x !== lesson.level),
-            `Di kurikulum GoSchool, "${lesson.title}" berada pada level ${lesson.level}.`,
-          ),
-        );
-      } else if (fillerIdx % 3 === 2) {
-        pushCandidate(
-          makeShuffledMcq(
-            nextId(),
-            'mcq',
-            `Topik "${mod.title}" merupakan bagian dari kurikulum resmi jalur teknologi...`,
-            track.name,
-            otherTrackNames.slice(0, 3),
-            `"${mod.title}" ada pada jalur ${track.name} di GoSchool.`,
-          ),
-        );
-      } else {
-        const refCard = lesson.cards[fillerIdx % lesson.cards.length];
-        pushCandidate(
-          makeShuffledMcq(
-            nextId(),
-            'mcq',
-            `Review cepat #${fillerIdx}: Pernyataan mana yang benar tentang "${shortText(refCard?.title ?? lesson.title, 58)}" di ${track.name}?`,
-            shortText(refCard?.body ?? lesson.summary, 86),
-            [
-              `Fitur ini hanya berlaku jika seluruh kode dikomentari`,
-              `Konsep ini tidak pernah dipakai pada proyek ${track.name} nyata`,
-              `Sebaiknya seluruh logika ditulis tanpa struktur sama sekali`,
-            ],
-            refCard?.body ?? lesson.summary,
-          ),
-        );
-      }
-
-      // Safety fallback to ensure loop always terminates strictly at 30
-      if (fillerIdx > 60) {
-        pushCandidate(
-          makeShuffledMcq(
-            `${lesson.id}-xpad-${fillerIdx}`,
-            'mcq',
-            `Evaluasi penguasaan #${fillerIdx} jalur ${track.name} — "${lesson.title}": apa target utama sebelum sertifikat terbuka?`,
-            'Menjawab benar 100% seluruh soal modul & 50/50 Ujian Akhir',
-            [
-              'Hanya membuka halaman beranda sekali',
-              'Melewati semua kuis tanpa menjawab',
-              'Mengubah nama profil saja',
-            ],
-            'Sertifikat GoSchool hanya terbuka jika seluruh modul bernilai 100% dan Ujian Akhir mencapai 50/50.',
+            id,
+            code ? 'output' : 'mcq',
+            prompt,
+            answer,
+            wrongs,
+            explanation,
+            code,
           ),
         );
       }
